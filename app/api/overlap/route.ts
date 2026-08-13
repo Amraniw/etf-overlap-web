@@ -5,17 +5,12 @@ import {
   findSharedHoldings,
   generateInsights,
 } from "@/lib/analysis";
+import { getEtfProfile } from "@/lib/etf-api";
 import type { EtfProfile, OverlapResult } from "@/lib/types";
 
 interface OverlapRequestBody {
   tickerA: string;
   tickerB: string;
-}
-
-// TODO: port of the Python `etf_api.py` - fetch real holdings + sector
-// weights for a ticker from its data source. Currently unimplemented.
-async function getEtfProfile(ticker: string): Promise<EtfProfile> {
-  throw new Error(`No data source configured yet for ticker "${ticker}"`);
 }
 
 export async function POST(request: NextRequest) {
