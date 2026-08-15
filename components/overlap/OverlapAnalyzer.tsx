@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import type { OverlapResult } from "@/lib/types";
+import InsightsList from "./InsightsList";
+import OverlapSummary from "./OverlapSummary";
+import SectorComparisonChart from "./SectorComparisonChart";
+import SectorComparisonView from "./SectorComparisonView";
+import SharedHoldingsTable from "./SharedHoldingsTable";
 import TickerForm from "./TickerForm";
 
 type Status = "idle" | "loading" | "success" | "error";
@@ -60,19 +65,25 @@ export default function OverlapAnalyzer() {
       )}
 
       {status === "success" && result && (
-        // Temporary placeholder — replaced by OverlapSummary / SharedHoldingsTable /
-        // SectorComparisonView / InsightsList once those results components are built.
-        <div className="rounded-2xl border border-border bg-surface p-6 shadow-lg sm:p-8">
-          <p className="text-sm font-medium text-muted-foreground">
-            {result.tickerA} vs {result.tickerB}
-          </p>
-          <p className="mt-1 text-4xl font-semibold tracking-tight text-foreground">
-            {result.weightedOverlap.toFixed(1)}%
-            <span className="ml-2 text-base font-medium text-muted-foreground">
-              weighted overlap
-            </span>
-          </p>
-        </div>
+        <>
+          <OverlapSummary result={result} />
+          <SharedHoldingsTable
+            tickerA={result.tickerA}
+            tickerB={result.tickerB}
+            holdings={result.sharedHoldings}
+          />
+          <SectorComparisonChart
+            tickerA={result.tickerA}
+            tickerB={result.tickerB}
+            sectors={result.sectorComparison}
+          />
+          <SectorComparisonView
+            tickerA={result.tickerA}
+            tickerB={result.tickerB}
+            sectors={result.sectorComparison}
+          />
+          <InsightsList insights={result.insights} />
+        </>
       )}
     </div>
   );
