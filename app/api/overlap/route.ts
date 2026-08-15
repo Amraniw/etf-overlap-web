@@ -13,6 +13,13 @@ interface OverlapRequestBody {
   tickerB: string;
 }
 
+// Alpha Vantage's free tier throttles to 1 request/second. Fetching both
+// ETFs at once would trip that limit, so we space the two calls out -
+// mirroring the `time.sleep(1.2)` the Python CLI used between calls.
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function POST(request: NextRequest) {
   let body: OverlapRequestBody;
   try {
@@ -36,10 +43,9 @@ export async function POST(request: NextRequest) {
   let etfA: EtfProfile;
   let etfB: EtfProfile;
   try {
-    [etfA, etfB] = await Promise.all([
-      getEtfProfile(tickerA),
-      getEtfProfile(tickerB),
-    ]);
+    etfA = await getEtfProfile(tickerA);
+    await sleep(1200);
+    etfB = await getEtfProfile(tickerB);
   } catch (error) {
     return NextResponse.json(
       {
