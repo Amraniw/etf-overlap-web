@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import type { SharedHolding } from "@/lib/types";
 
 interface SharedHoldingsTableProps {
@@ -23,13 +24,15 @@ export default function SharedHoldingsTable({
   );
 
   return (
-    <section className="rounded-2xl border border-border bg-surface shadow-lg">
-      <div className="flex flex-col gap-1 border-b border-border px-6 py-5 sm:flex-row sm:items-baseline sm:justify-between">
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Top shared holdings</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Ranked by shared weight between {tickerA} and {tickerB}
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            Holdings
           </p>
+          <h2 className="mt-2 font-serif text-3xl font-normal text-foreground">
+            Top shared holdings
+          </h2>
         </div>
         {topHoldings.length > 0 && (
           <span className="text-xs font-medium text-muted-foreground">
@@ -39,15 +42,15 @@ export default function SharedHoldingsTable({
       </div>
 
       {topHoldings.length === 0 ? (
-        <p className="px-6 py-10 text-center text-sm text-muted-foreground">
+        <p className="mt-8 text-sm text-muted-foreground">
           {tickerA} and {tickerB} have no overlapping holdings.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="mt-8 overflow-x-auto">
           <table className="w-full min-w-[560px] border-collapse">
             <thead>
               <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                <th scope="col" className="py-3 pl-6 pr-3 font-medium">
+                <th scope="col" className="py-3 pr-3 font-medium">
                   Holding
                 </th>
                 <th scope="col" className="px-3 py-3 text-right font-medium">
@@ -56,13 +59,13 @@ export default function SharedHoldingsTable({
                 <th scope="col" className="px-3 py-3 text-right font-medium">
                   {tickerB}
                 </th>
-                <th scope="col" className="py-3 pl-3 pr-6 text-right font-medium">
+                <th scope="col" className="py-3 pl-3 text-right font-medium">
                   Shared
                 </th>
               </tr>
             </thead>
             <tbody>
-              {topHoldings.map((holding) => {
+              {topHoldings.map((holding, index) => {
                 const barWidth =
                   maxSharedWeight > 0
                     ? Math.max(4, (holding.sharedWeight / maxSharedWeight) * 100)
@@ -71,9 +74,9 @@ export default function SharedHoldingsTable({
                 return (
                   <tr
                     key={holding.symbol}
-                    className="border-b border-border transition-colors last:border-0 hover:bg-surface-hover"
+                    className="border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60"
                   >
-                    <td className="py-3.5 pl-6 pr-3">
+                    <td className="py-4 pr-3">
                       <div className="flex flex-col">
                         <span className="text-sm font-semibold text-foreground">
                           {holding.symbol}
@@ -83,18 +86,24 @@ export default function SharedHoldingsTable({
                         </span>
                       </div>
                     </td>
-                    <td className="px-3 py-3.5 text-right text-sm tabular-nums text-foreground">
+                    <td className="px-3 py-4 text-right text-sm tabular-nums text-foreground">
                       {holding.weightA.toFixed(2)}%
                     </td>
-                    <td className="px-3 py-3.5 text-right text-sm tabular-nums text-foreground">
+                    <td className="px-3 py-4 text-right text-sm tabular-nums text-foreground">
                       {holding.weightB.toFixed(2)}%
                     </td>
-                    <td className="py-3.5 pl-3 pr-6">
+                    <td className="py-4 pl-3">
                       <div className="flex items-center justify-end gap-3">
                         <div className="h-1.5 w-16 overflow-hidden rounded-full bg-border sm:w-24">
-                          <div
+                          <motion.div
                             className="h-full rounded-full bg-accent"
-                            style={{ width: `${barWidth}%` }}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${barWidth}%` }}
+                            transition={{
+                              duration: 0.6,
+                              delay: 0.15 + index * 0.04,
+                              ease: [0.16, 1, 0.3, 1],
+                            }}
                           />
                         </div>
                         <span className="w-14 text-right text-sm font-semibold tabular-nums text-foreground">
@@ -109,6 +118,6 @@ export default function SharedHoldingsTable({
           </table>
         </div>
       )}
-    </section>
+    </div>
   );
 }

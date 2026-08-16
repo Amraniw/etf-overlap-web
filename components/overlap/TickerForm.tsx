@@ -54,13 +54,10 @@ export default function TickerForm({ onSubmit, isLoading = false }: TickerFormPr
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full rounded-2xl border border-border bg-surface p-6 shadow-lg sm:p-8"
-    >
-      <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-end">
-        <div className="flex-1">
-          <label htmlFor={idA} className="mb-2 block text-sm font-medium text-muted-foreground">
+    <form onSubmit={handleSubmit} className="w-full">
+      <div className="flex w-full flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 sm:flex-row sm:items-stretch sm:divide-x sm:divide-y-0 sm:rounded-full">
+        <div className="flex-1 px-5 py-4 sm:py-3.5">
+          <label htmlFor={idA} className="sr-only">
             First ETF
           </label>
           <input
@@ -70,20 +67,20 @@ export default function TickerForm({ onSubmit, isLoading = false }: TickerFormPr
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            placeholder="e.g. SPY"
+            placeholder="First ETF, e.g. SPY"
             value={tickerA}
             onChange={(event) => setTickerA(event.target.value)}
             disabled={isLoading}
-            className="w-full rounded-xl border border-border bg-background px-4 py-3 text-lg font-medium tracking-wide text-foreground placeholder:text-muted-foreground/60 outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full bg-transparent text-base font-medium tracking-wide text-foreground outline-none placeholder:text-muted-foreground/60 disabled:cursor-not-allowed disabled:opacity-60 sm:text-lg"
           />
         </div>
 
-        <div className="hidden shrink-0 items-center justify-center pb-3 text-sm font-semibold text-muted-foreground sm:flex">
-          VS
+        <div className="flex shrink-0 items-center justify-center px-5 py-1 sm:px-4 sm:py-0">
+          <span className="text-xs font-medium text-muted-foreground">vs</span>
         </div>
 
-        <div className="flex-1">
-          <label htmlFor={idB} className="mb-2 block text-sm font-medium text-muted-foreground">
+        <div className="flex-1 px-5 py-4 sm:py-3.5">
+          <label htmlFor={idB} className="sr-only">
             Second ETF
           </label>
           <input
@@ -93,18 +90,18 @@ export default function TickerForm({ onSubmit, isLoading = false }: TickerFormPr
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            placeholder="e.g. QQQ"
+            placeholder="Second ETF, e.g. QQQ"
             value={tickerB}
             onChange={(event) => setTickerB(event.target.value)}
             disabled={isLoading}
-            className="w-full rounded-xl border border-border bg-background px-4 py-3 text-lg font-medium tracking-wide text-foreground placeholder:text-muted-foreground/60 outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full bg-transparent text-base font-medium tracking-wide text-foreground outline-none placeholder:text-muted-foreground/60 disabled:cursor-not-allowed disabled:opacity-60 sm:text-lg"
           />
         </div>
 
         <button
           type="submit"
           disabled={isLoading}
-          className="inline-flex h-[52px] items-center justify-center gap-2 rounded-xl bg-accent px-6 text-base font-semibold text-accent-foreground shadow-md transition-all hover:bg-accent-hover hover:shadow-lg active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-md sm:w-auto"
+          className="flex shrink-0 items-center justify-center gap-2 bg-accent px-7 py-4 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-70 sm:py-0"
         >
           {isLoading ? (
             <>
@@ -115,18 +112,18 @@ export default function TickerForm({ onSubmit, isLoading = false }: TickerFormPr
               Analyzing…
             </>
           ) : (
-            "Compare ETFs"
+            "Compare"
           )}
         </button>
       </div>
 
       {error && (
-        <p className="mt-3 text-sm font-medium text-danger" role="alert">
+        <p className="mt-3 px-1 text-sm font-medium text-danger" role="alert">
           {error}
         </p>
       )}
 
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 px-1">
         <span className="text-xs font-medium text-muted-foreground">Try:</span>
         {EXAMPLE_PAIRS.map((pair) => (
           <button
@@ -134,7 +131,7 @@ export default function TickerForm({ onSubmit, isLoading = false }: TickerFormPr
             type="button"
             onClick={() => applyExample(pair)}
             disabled={isLoading}
-            className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-60"
+            className="text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-accent hover:underline disabled:cursor-not-allowed disabled:opacity-60"
           >
             {pair[0]} vs {pair[1]}
           </button>

@@ -1,3 +1,5 @@
+import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { useEffect } from "react";
 import type { OverlapResult } from "@/lib/types";
 
 interface OverlapSummaryProps {
@@ -6,28 +8,19 @@ interface OverlapSummaryProps {
 
 type OverlapTone = "success" | "warning" | "danger";
 
-const TONE_STYLES: Record<
-  OverlapTone,
-  { text: string; bg: string; border: string; bar: string; dot: string }
-> = {
+const TONE_STYLES: Record<OverlapTone, { text: string; bar: string; dot: string }> = {
   success: {
     text: "text-success",
-    bg: "bg-success/10",
-    border: "border-success/30",
     bar: "from-success to-success/70",
     dot: "bg-success",
   },
   warning: {
     text: "text-warning",
-    bg: "bg-warning/10",
-    border: "border-warning/30",
     bar: "from-warning to-warning/70",
     dot: "bg-warning",
   },
   danger: {
     text: "text-danger",
-    bg: "bg-danger/10",
-    border: "border-danger/30",
     bar: "from-danger to-danger/70",
     dot: "bg-danger",
   },
@@ -45,6 +38,24 @@ function classifyOverlap(weightedOverlap: number): { tone: OverlapTone; label: s
   return { tone: "success", label: "Low overlap" };
 }
 
+// Counts up from 0 to `value` on mount instead of just appearing - the
+// single most noticeable "premium fintech dashboard" touch on this page.
+function AnimatedPercent({ value }: { value: number }) {
+  const count = useMotionValue(0);
+  const rounded = useTransform(count, (latest) => latest.toFixed(1));
+
+  useEffect(() => {
+    const controls = animate(count, value, {
+      duration: 1.4,
+      delay: 0.3,
+      ease: [0.16, 1, 0.3, 1],
+    });
+    return controls.stop;
+  }, [count, value]);
+
+  return <motion.span>{rounded}</motion.span>;
+}
+
 export default function OverlapSummary({ result }: OverlapSummaryProps) {
   const { tickerA, tickerB, weightedOverlap, sharedHoldings } = result;
   const percent = Math.min(100, Math.max(0, weightedOverlap));
@@ -59,18 +70,18 @@ export default function OverlapSummary({ result }: OverlapSummaryProps) {
         : `${tickerA} and ${tickerB} share relatively little overlap, so holding both can meaningfully improve diversification.`;
 
   return (
-    <section className="rounded-2xl border border-border bg-surface p-6 shadow-lg sm:p-8">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Weighted overlap score
+    <div>
+      <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+        {tickerA} <span className="normal-case">vs</span> {tickerB}
       </p>
 
-      <div className="mt-3 flex flex-wrap items-end gap-3 sm:gap-4">
-        <span className="text-6xl font-bold leading-none tracking-tight text-foreground sm:text-7xl">
-          {percent.toFixed(1)}
-          <span className="text-3xl font-semibold text-muted-foreground sm:text-4xl">%</span>
+      <div className="mt-4 flex flex-wrap items-end gap-4">
+        <span className="font-serif text-[5.5rem] font-normal leading-none tracking-tight text-foreground sm:text-[7rem] lg:text-[8rem]">
+          <AnimatedPercent value={percent} />
+          <span className="text-3xl font-normal text-muted-foreground sm:text-4xl">%</span>
         </span>
         <span
-          className={`mb-1.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${styles.border} ${styles.bg} ${styles.text}`}
+          className={`mb-3 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide ${styles.text}`}
         >
           <span className={`h-1.5 w-1.5 rounded-full ${styles.dot}`} />
           {label}
@@ -78,28 +89,25 @@ export default function OverlapSummary({ result }: OverlapSummaryProps) {
       </div>
 
       <p className="mt-2 text-sm font-medium text-muted-foreground">
-        {tickerA} <span className="font-normal">vs</span> {tickerB} · {sharedHoldings.length} shared
-        holdings
+        {sharedHoldings.length} shared holdings
       </p>
 
-      <div className="mt-6 sm:mt-8">
-        <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-border">
-          <div
-            className={`h-full rounded-full bg-gradient-to-r transition-[width] duration-700 ease-out ${styles.bar}`}
-            style={{ width: `${percent}%` }}
+      <div className="mt-8 max-w-sm">
+        <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-border">
+          <motion.div
+            className={`h-full rounded-full bg-gradient-to-r ${styles.bar}`}
+            initial={{ width: 0 }}
+            animate={{ width: `${percent}%` }}
+            transition={{ duration: 1.1, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
           />
-          <span className="absolute inset-y-0 w-px bg-surface" style={{ left: "25%" }} />
-          <span className="absolute inset-y-0 w-px bg-surface" style={{ left: "50%" }} />
-        </div>
-        <div className="mt-2 flex justify-between text-[11px] font-medium text-muted-foreground">
-          <span>0%</span>
-          <span>100%</span>
+          <span className="absolute inset-y-0 w-px bg-background" style={{ left: "25%" }} />
+          <span className="absolute inset-y-0 w-px bg-background" style={{ left: "50%" }} />
         </div>
       </div>
 
-      <p className="mt-6 border-t border-border pt-5 text-sm leading-relaxed text-muted-foreground">
+      <p className="mt-8 max-w-md text-base leading-relaxed text-muted-foreground">
         {description}
       </p>
-    </section>
+    </div>
   );
 }

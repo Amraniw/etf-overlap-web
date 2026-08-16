@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import type { SectorComparisonRow } from "@/lib/types";
 
 interface SectorComparisonChartProps {
@@ -53,14 +54,12 @@ export default function SectorComparisonChart({
   );
 
   return (
-    <section className="rounded-2xl border border-border bg-surface p-6 shadow-lg sm:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-base font-semibold text-foreground">Sector allocation</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {tickerA} vs {tickerB} across sectors
-          </p>
-        </div>
+    <div className="min-w-0">
+      <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+        Allocation
+      </p>
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+        <h2 className="text-lg font-medium text-foreground">Sector mix</h2>
 
         <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
@@ -75,11 +74,11 @@ export default function SectorComparisonChart({
       </div>
 
       {sorted.length === 0 ? (
-        <p className="mt-6 py-10 text-center text-sm text-muted-foreground">
+        <p className="mt-8 text-sm text-muted-foreground">
           No comparable sector data available.
         </p>
       ) : (
-        <div className="mt-6 flex items-start gap-3">
+        <div className="mt-8 flex items-start gap-3">
           <div
             className="flex shrink-0 flex-col justify-between text-[10px] font-medium text-muted-foreground"
             style={{ height: PLOT_HEIGHT }}
@@ -104,7 +103,7 @@ export default function SectorComparisonChart({
               />
 
               <div className="flex items-start gap-3 pr-2">
-                {sorted.map((row) => {
+                {sorted.map((row, index) => {
                   const heightA =
                     maxWeight > 0
                       ? Math.max(row.weightA > 0 ? 2 : 0, (row.weightA / maxWeight) * 100)
@@ -125,14 +124,26 @@ export default function SectorComparisonChart({
                         className="flex w-full items-end justify-center gap-1"
                         style={{ height: PLOT_HEIGHT }}
                       >
-                        <div
-                          className="w-2.5 rounded-t-sm bg-accent transition-[height] duration-500 ease-out"
-                          style={{ height: `${heightA}%` }}
+                        <motion.div
+                          className="w-2.5 rounded-t-sm bg-accent"
+                          initial={{ height: 0 }}
+                          animate={{ height: `${heightA}%` }}
+                          transition={{
+                            duration: 0.6,
+                            delay: 0.1 + index * 0.03,
+                            ease: [0.16, 1, 0.3, 1],
+                          }}
                           title={`${tickerA} · ${label}: ${row.weightA.toFixed(1)}%`}
                         />
-                        <div
-                          className="w-2.5 rounded-t-sm bg-accent/45 transition-[height] duration-500 ease-out"
-                          style={{ height: `${heightB}%` }}
+                        <motion.div
+                          className="w-2.5 rounded-t-sm bg-accent/45"
+                          initial={{ height: 0 }}
+                          animate={{ height: `${heightB}%` }}
+                          transition={{
+                            duration: 0.6,
+                            delay: 0.13 + index * 0.03,
+                            ease: [0.16, 1, 0.3, 1],
+                          }}
                           title={`${tickerB} · ${label}: ${row.weightB.toFixed(1)}%`}
                         />
                       </div>
@@ -147,6 +158,6 @@ export default function SectorComparisonChart({
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

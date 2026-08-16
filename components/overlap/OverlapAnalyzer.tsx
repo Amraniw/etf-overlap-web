@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Reveal from "@/components/motion/Reveal";
 import type { OverlapResult } from "@/lib/types";
 import InsightsList from "./InsightsList";
 import OverlapSummary from "./OverlapSummary";
@@ -52,39 +53,60 @@ export default function OverlapAnalyzer() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-6">
-      <TickerForm onSubmit={handleSubmit} isLoading={status === "loading"} />
+    <>
+      {/* Own grid item alongside the hero headline - see page.tsx */}
+      <Reveal delay={0.2} className="flex w-full flex-col gap-4 lg:pt-4">
+        <TickerForm onSubmit={handleSubmit} isLoading={status === "loading"} />
 
-      {status === "error" && errorMessage && (
-        <div
-          role="alert"
-          className="rounded-2xl border border-danger/30 bg-danger/5 px-5 py-4 text-sm font-medium text-danger"
-        >
-          {errorMessage}
-        </div>
-      )}
+        {status === "error" && errorMessage && (
+          <div
+            role="alert"
+            className="border-l-2 border-danger py-1 pl-4 text-sm font-medium text-danger"
+          >
+            {errorMessage}
+          </div>
+        )}
+      </Reveal>
 
       {status === "success" && result && (
-        <>
-          <OverlapSummary result={result} />
-          <SharedHoldingsTable
-            tickerA={result.tickerA}
-            tickerB={result.tickerB}
-            holdings={result.sharedHoldings}
-          />
-          <SectorComparisonChart
-            tickerA={result.tickerA}
-            tickerB={result.tickerB}
-            sectors={result.sectorComparison}
-          />
-          <SectorComparisonView
-            tickerA={result.tickerA}
-            tickerB={result.tickerB}
-            sectors={result.sectorComparison}
-          />
-          <InsightsList insights={result.insights} />
-        </>
+        // lg:col-span-2 spans both hero columns, since this is a sibling grid
+        // item to the headline/form above, not nested inside either one.
+        <div className="flex w-full flex-col gap-16 pt-20 sm:gap-20 sm:pt-24 lg:col-span-2 lg:pt-28">
+          <Reveal>
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:gap-16">
+              <OverlapSummary result={result} />
+              <SectorComparisonChart
+                tickerA={result.tickerA}
+                tickerB={result.tickerB}
+                sectors={result.sectorComparison}
+              />
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.05} className="border-t border-border pt-12 sm:pt-16">
+            <SharedHoldingsTable
+              tickerA={result.tickerA}
+              tickerB={result.tickerB}
+              holdings={result.sharedHoldings}
+            />
+          </Reveal>
+
+          <Reveal delay={0.1} className="border-t border-border pt-12 sm:pt-16">
+            <SectorComparisonView
+              tickerA={result.tickerA}
+              tickerB={result.tickerB}
+              sectors={result.sectorComparison}
+            />
+          </Reveal>
+
+          <Reveal
+            delay={0.15}
+            className="border-t border-border pb-4 pt-12 sm:pt-16"
+          >
+            <InsightsList insights={result.insights} />
+          </Reveal>
+        </div>
       )}
-    </div>
+    </>
   );
 }
