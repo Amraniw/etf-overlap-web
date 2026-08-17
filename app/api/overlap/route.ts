@@ -5,7 +5,7 @@ import {
   findSharedHoldings,
   generateInsights,
 } from "@/lib/analysis";
-import { getEtfProfile } from "@/lib/etf-api";
+import { EtfApiError, getEtfProfile, type EtfApiErrorKind } from "@/lib/etf-api";
 import type { EtfProfile, OverlapResult } from "@/lib/types";
 
 interface OverlapRequestBody {
@@ -13,12 +13,14 @@ interface OverlapRequestBody {
   tickerB: string;
 }
 
-// Alpha Vantage's free tier throttles to 1 request/second. Fetching both
-// ETFs at once would trip that limit, so we space the two calls out -
-// mirroring the `time.sleep(1.2)` the Python CLI used between calls.
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+// Maps each classified failure mode to the HTTP status a client should act
+// on - e.g. a frontend can retry automatically on 429 but not on 404.
+const ETF_API_ERROR_STATUS: Record<EtfApiErrorKind, number> = {
+  rate_limited: 429,
+  invalid_ticker: 404,
+  upstream_error: 502,
+  config_error: 500,
+};
 
 export async function POST(request: NextRequest) {
   let body: OverlapRequestBody;
@@ -43,16 +45,28 @@ export async function POST(request: NextRequest) {
   let etfA: EtfProfile;
   let etfB: EtfProfile;
   try {
-    etfA = await getEtfProfile(tickerA);
-    await sleep(1200);
-    etfB = await getEtfProfile(tickerB);
+    // getEtfProfile() caches by ticker and internally spaces out real
+    // Alpha Vantage requests (see lib/etf-api.ts), so it's safe to request
+    // both tickers concurrently here: cache hits resolve immediately, and
+    // any genuinely uncached requests are still throttled correctly.
+    [etfA, etfB] = await Promise.all([
+      getEtfProfile(tickerA),
+      getEtfProfile(tickerB),
+    ]);
   } catch (error) {
+    if (error instanceof EtfApiError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: ETF_API_ERROR_STATUS[error.kind] }
+      );
+    }
+
     return NextResponse.json(
       {
         error:
           error instanceof Error ? error.message : "Failed to fetch ETF data.",
       },
-      { status: 501 }
+      { status: 500 }
     );
   }
 
