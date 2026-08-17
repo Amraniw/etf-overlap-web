@@ -67,7 +67,7 @@ export default function TickerForm({ onSubmit, isLoading = false }: TickerFormPr
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            placeholder="First ETF, e.g. SPY"
+            placeholder="e.g. SPY"
             value={tickerA}
             onChange={(event) => setTickerA(event.target.value)}
             disabled={isLoading}
@@ -90,7 +90,7 @@ export default function TickerForm({ onSubmit, isLoading = false }: TickerFormPr
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            placeholder="Second ETF, e.g. QQQ"
+            placeholder="e.g. QQQ"
             value={tickerB}
             onChange={(event) => setTickerB(event.target.value)}
             disabled={isLoading}

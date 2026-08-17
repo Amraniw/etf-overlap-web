@@ -1,3 +1,4 @@
+import CursorGlow from "@/components/motion/CursorGlow";
 import Reveal from "@/components/motion/Reveal";
 import OverlapAnalyzer from "@/components/overlap/OverlapAnalyzer";
 
@@ -22,40 +23,42 @@ export default function Home() {
       </header>
 
       <main className="relative flex flex-1 flex-col justify-center px-6 py-16 sm:px-10 sm:py-20 lg:min-h-[75vh] lg:px-16">
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:gap-12">
-          <div>
-            <Reveal>
-              <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                ETF Portfolio Analysis
-              </span>
-            </Reveal>
+        <CursorGlow>
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:gap-12">
+            <div>
+              <Reveal>
+                <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                  ETF Portfolio Analysis
+                </span>
+              </Reveal>
 
-            <Reveal delay={0.08}>
-              <h1 className="mt-6 font-serif text-[2.75rem] font-normal leading-[1.08] tracking-tight text-foreground sm:text-6xl lg:text-[4.25rem]">
-                See exactly how much your ETFs{" "}
-                <span className="italic text-accent">actually overlap</span>.
-              </h1>
-            </Reveal>
+              <Reveal delay={0.08}>
+                <h1 className="mt-6 font-serif text-[2.75rem] font-normal leading-[1.08] tracking-tight text-foreground sm:text-6xl lg:text-[4.25rem]">
+                  See exactly how much your ETFs{" "}
+                  <span className="italic text-accent">actually overlap</span>.
+                </h1>
+              </Reveal>
 
-            <Reveal delay={0.16}>
-              <p className="mt-6 max-w-md text-lg leading-relaxed text-muted-foreground">
-                Compare two ETFs to uncover shared holdings, sector exposure
-                gaps, and diversification risk — backed by real fund data.
-              </p>
-            </Reveal>
+              <Reveal delay={0.16}>
+                <p className="mt-6 max-w-md text-lg leading-relaxed text-muted-foreground">
+                  Compare two ETFs to uncover shared holdings, sector exposure
+                  gaps, and diversification risk — backed by real fund data.
+                </p>
+              </Reveal>
 
-            <Reveal delay={0.24}>
-              <ul className="mt-12 flex flex-col gap-3 border-t border-border pt-6 text-sm font-medium text-foreground sm:flex-row sm:gap-8">
-                {CAPABILITIES.map((capability) => (
-                  <li key={capability}>{capability}</li>
-                ))}
-              </ul>
-            </Reveal>
+              <Reveal delay={0.24}>
+                <ul className="mt-12 flex flex-col gap-3 border-t border-border pt-6 text-sm font-medium text-foreground sm:flex-row sm:gap-8">
+                  {CAPABILITIES.map((capability) => (
+                    <li key={capability}>{capability}</li>
+                  ))}
+                </ul>
+              </Reveal>
+            </div>
+
+            <OverlapAnalyzer />
           </div>
-
-          <OverlapAnalyzer />
-        </div>
+        </CursorGlow>
       </main>
 
       <footer className="w-full border-t border-border">
