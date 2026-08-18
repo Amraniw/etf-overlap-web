@@ -32,6 +32,6 @@ The app fetches their holdings and sector data, calculates the weighted overlap 
 
 ## Background
 
-This project began as a Python CLI ETF overlap analyzer and was later rebuilt as a full-stack Next.js application.
+The original ETF analysis engine was built as a Python CLI. I then productized it into a full-stack Next.js application using Claude Code as an AI development tool for parts of the implementation, while I directed the architecture, tested the system, handled API integration, caching, deployment, and product decisions.
 
 Market data is provided by Alpha Vantage.
