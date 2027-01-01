@@ -12,9 +12,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: "Compare two ETFs", robots: { index: false } };
   }
 
-  const { tickerA, tickerB, weightedOverlap, funds, sharedHoldings } = loaded.result;
+  const { tickerA, tickerB, weightedOverlap, takeaway } = loaded.result;
   const title = pairTitle(tickerA, tickerB, weightedOverlap);
-  const description = `${funds[0].name} and ${funds[1].name} share ${sharedHoldings.length.toLocaleString("en-US")} holdings. See the companies and industries behind the ${weightedOverlap.toFixed(1)}% overlap.`;
+  const description = takeaway.slice(0, 2).join(" ");
   // VOO/VTI and VTI/VOO say the same thing, so search engines get one address.
   const [first, second] = [tickerA, tickerB].sort();
   return {

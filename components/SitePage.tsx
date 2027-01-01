@@ -2,25 +2,22 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ExampleData } from "@/components/overlap/ExampleResult";
 import OverlapAnalyzer from "@/components/overlap/OverlapAnalyzer";
-import { calculateWeightedOverlap, findSharedHoldings } from "@/lib/analysis";
-import { getEtfProfile } from "@/lib/fund-data";
+import { compareFunds } from "@/lib/compare";
 import { formatDate } from "@/lib/notices";
 import type { OverlapResult } from "@/lib/types";
 
 const EXAMPLE = { tickerA: "SPY", tickerB: "VUG" };
 
 async function getExample(): Promise<ExampleData> {
-  const [a, b] = await Promise.all([
-    getEtfProfile(EXAMPLE.tickerA),
-    getEtfProfile(EXAMPLE.tickerB),
-  ]);
+  const result = await compareFunds(EXAMPLE.tickerA, EXAMPLE.tickerB);
+  const [a, b] = result.funds;
   if (a.date !== b.date) throw new Error("The example funds need holdings from the same day");
-  const shared = findSharedHoldings(a, b).sort((x, y) => y.sharedWeight - x.sharedWeight);
   return {
     ...EXAMPLE,
-    weightedOverlap: calculateWeightedOverlap(shared),
-    sharedCount: shared.length,
-    topHoldings: shared.slice(0, 4),
+    weightedOverlap: result.weightedOverlap,
+    sharedCount: result.sharedHoldings.length,
+    takeaway: result.takeaway,
+    topHoldings: result.sharedHoldings.slice(0, 4),
     date: a.date,
   };
 }

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   ),
   title: HOME_TITLE,
   description:
-    "Compare two ETFs to see shared holdings, industry differences, and diversification insights.",
+    "Compare two ETFs to see how much they overlap, which stocks they share, and how their industries differ.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

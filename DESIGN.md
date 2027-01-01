@@ -129,7 +129,7 @@ Controls are fully rounded. Large surfaces use generous corners (1.75rem). Chart
 ## Components
 
 ### Comparison form
-One white pill with two fields and a primary button; on phones the fields sit side by side above a full-width button. The active field tints pale blue and the whole form gains a ring. Errors appear below it in Alert on white.
+One white pill with two fields and a primary button. Typing in a field opens a white list of matching funds, ticker in semibold ink and name in slate, above everything else; on phones the fields sit side by side above a full-width button. The active field tints pale blue and the whole form gains a ring. Errors appear below it in Alert on white.
 
 ### Buttons
 Ink on light surfaces, white on the night field. Hover lightens ink to #1c2f66. The busy state shows a spinner and "Comparing…".
@@ -138,7 +138,7 @@ Ink on light surfaces, white on the night field. Hover lightens ink to #1c2f66. 
 Small translucent night pills below the form; hover makes them solid. Choosing one runs the comparison.
 
 ### Result sheet
-Score, verdict and overlap bar first, then shared holdings, industry mix and insights. It shows a dated, labelled example until a visitor runs a comparison. While one runs it fades, and after 0.3 seconds quiet placeholders take its place. A new result scrolls into view and its heading takes focus.
+Score, verdict and overlap bar first, then shared holdings (ten at first, all on request, with a search), what only one fund holds, and the industry mix. Beside the score, two or three plain sentences say what it means, without advice. It shows a dated, labelled example until a visitor runs a comparison. While one runs it fades, and after 0.3 seconds quiet placeholders take its place. A new result scrolls into view and its heading takes focus.
 
 ### Industry chart
 One row per industry, with a thin cobalt bar above a thin plum bar on a shared scale and both percentages in ink. Each row is a button. The chosen row is tinted pale; its largest holdings appear in a pale panel beside the chart, or directly under the row below 1024px. Pointing previews, clicking or tapping keeps. Two pills order the rows by size or by gap.

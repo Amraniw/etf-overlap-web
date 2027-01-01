@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import type { SharedHolding } from "@/lib/types";
 
 interface SharedHoldingsTableProps {
@@ -27,6 +27,7 @@ export default function SharedHoldingsTable({
 }: SharedHoldingsTableProps) {
   const searchId = useId();
   const tableId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(FIRST_ROWS);
 
@@ -53,7 +54,7 @@ export default function SharedHoldingsTable({
   );
 
   return (
-    <section>
+    <section ref={sectionRef} className="scroll-mt-8">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <h2 className="type-title text-2xl sm:text-3xl">Shared holdings</h2>
         {total > 0 && (
@@ -161,12 +162,20 @@ export default function SharedHoldingsTable({
         </div>
       )}
 
-      {canExplore && (hidden > 0 || limit > FIRST_ROWS) && (
+      {canExplore && (hidden > 0 || (!wanted && limit > FIRST_ROWS)) && (
         <button
           type="button"
           aria-controls={tableId}
           aria-expanded={limit > FIRST_ROWS}
-          onClick={() => setLimit(hidden > 0 ? (limit === FIRST_ROWS ? MORE_ROWS : limit + MORE_ROWS) : FIRST_ROWS)}
+          onClick={() => {
+            if (hidden > 0) {
+              setLimit(limit === FIRST_ROWS ? MORE_ROWS : limit + MORE_ROWS);
+            } else {
+              setLimit(FIRST_ROWS);
+              // The button was at the end of a long list that is now gone.
+              sectionRef.current?.scrollIntoView({ behavior: "instant" });
+            }
+          }}
           className="mt-6 cursor-pointer rounded-full bg-ground px-5 py-3 text-base font-medium transition-colors duration-200 hover:bg-line"
         >
           {hidden === 0

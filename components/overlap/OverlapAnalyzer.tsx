@@ -8,7 +8,6 @@ import CopyLink from "./CopyLink";
 import DataNotes from "./DataNotes";
 import ExampleResult, { type ExampleData } from "./ExampleResult";
 import IndustryChart from "./IndustryChart";
-import InsightsList from "./InsightsList";
 import MeetingLight from "./MeetingLight";
 import OverlapSummary from "./OverlapSummary";
 import ResultSkeleton from "./ResultSkeleton";
@@ -197,6 +196,7 @@ export default function OverlapAnalyzer({
                 tickerB={result.tickerB}
                 weightedOverlap={result.weightedOverlap}
                 sharedCount={result.sharedHoldings.length}
+                takeaway={result.takeaway}
                 action={<CopyLink key={pathname} />}
                 headingRef={headingRef}
               />
@@ -218,7 +218,6 @@ export default function OverlapAnalyzer({
                 tickerB={result.tickerB}
                 sectors={result.sectorComparison}
               />
-              <InsightsList insights={result.insights} />
             </>
           ) : (
             <ExampleResult {...example} />

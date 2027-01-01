@@ -64,13 +64,6 @@ export interface SectorComparisonRow {
   largest: SectorHolding[];
 }
 
-export type InsightSeverity = "info" | "warning";
-
-export interface Insight {
-  message: string;
-  severity: InsightSeverity;
-}
-
 export interface FundSource {
   ticker: string;
   name: string;
@@ -86,7 +79,8 @@ export interface OverlapResult {
   // For the first fund, then the second.
   unique: [UniqueHoldings, UniqueHoldings];
   sectorComparison: SectorComparisonRow[];
-  insights: Insight[];
+  // The result in two or three plain sentences.
+  takeaway: string[];
   funds: [FundSource, FundSource];
   // What a reader should know before trusting the score.
   notices: string[];

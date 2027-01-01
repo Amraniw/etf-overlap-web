@@ -1,7 +1,6 @@
 import {
   EtfProfile,
   Holding,
-  Insight,
   SectorComparisonRow,
   SectorHolding,
   SharedHolding,
@@ -99,74 +98,4 @@ export function compareSectors(
   }
 
   return comparisons;
-}
-
-export function generateInsights(
-  tickerA: string,
-  tickerB: string,
-  weightedOverlap: number,
-  sharedHoldings: SharedHolding[],
-  sectorComparison: SectorComparisonRow[]
-): Insight[] {
-  const insights: Insight[] = [];
-
-  let overlapLevel: string;
-  if (weightedOverlap >= 50) {
-    overlapLevel = "high";
-  } else if (weightedOverlap >= 25) {
-    overlapLevel = "moderate";
-  } else {
-    overlapLevel = "low";
-  }
-  insights.push({
-    message: `${tickerA} and ${tickerB} have ${overlapLevel} overlap at ${weightedOverlap.toFixed(1)}%.`,
-    severity: "info",
-  });
-
-  // [...sharedHoldings] copies before sorting - Array.sort() mutates in place,
-  // and the caller's array shouldn't change as a side effect of this call.
-  const topShared = [...sharedHoldings]
-    .sort((a, b) => b.sharedWeight - a.sharedWeight)
-    .slice(0, 3);
-
-  if (topShared.length > 0) {
-    const topList = topShared
-      .map((holding) => `${holding.symbol || holding.description} (${holding.sharedWeight.toFixed(1)}%)`)
-      .join(", ");
-    insights.push({
-      message: `Top shared holdings: ${topList}.`,
-      severity: "info",
-    });
-  }
-
-  const classified = sectorComparison.filter((row) => row.sector !== UNCLASSIFIED);
-  if (classified.length > 0) {
-    const largestDiffSector = classified.reduce((largest, row) =>
-      row.difference > largest.difference ? row : largest
-    );
-
-    if (largestDiffSector.difference === 0) {
-      insights.push({
-        message: `${tickerA} and ${tickerB} have equal exposure in ${largestDiffSector.sector}.`,
-        severity: "info",
-      });
-    } else {
-      const higherEtf =
-        largestDiffSector.weightA > largestDiffSector.weightB ? tickerA : tickerB;
-
-      insights.push({
-        message: `Largest industry difference: ${largestDiffSector.sector} (${largestDiffSector.difference.toFixed(1)} points), where ${higherEtf} has the higher weight.`,
-        severity: "info",
-      });
-    }
-  }
-
-  if (weightedOverlap >= 50) {
-    insights.push({
-      message: `Diversification warning: ${tickerA} and ${tickerB} overlap significantly, so holding both may not meaningfully reduce risk.`,
-      severity: "warning",
-    });
-  }
-
-  return insights;
 }

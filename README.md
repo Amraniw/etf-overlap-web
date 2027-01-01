@@ -9,7 +9,9 @@ A full-stack web application that compares two ETFs and shows how much they actu
 - Weighted ETF overlap score
 - Top shared holdings
 - Industry comparison
-- Diversification insights
+- Plain-English takeaway
+- A link, title and share image for every comparison
+- Search by fund name or ticker
 - Official holdings from funds' SEC filings, with the holdings date on every result
 - No API keys or outside services needed to run
 - Responsive premium fintech interface
@@ -28,7 +30,7 @@ A full-stack web application that compares two ETFs and shows how much they actu
 
 Enter two ETF tickers, such as `SPY` and `VUG`.
 
-The app looks up their holdings, calculates the weighted overlap between the two funds, and returns a visual comparison with diversification insights.
+The app looks up their holdings, calculates the weighted overlap between the two funds, and returns a visual comparison with a plain-English takeaway.
 
 ## Background
 

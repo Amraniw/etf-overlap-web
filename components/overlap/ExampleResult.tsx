@@ -8,6 +8,7 @@ export interface ExampleData {
   tickerB: string;
   weightedOverlap: number;
   sharedCount: number;
+  takeaway: string[];
   topHoldings: SharedHolding[];
   date: string;
 }
@@ -19,6 +20,7 @@ export default function ExampleResult({
   tickerB,
   weightedOverlap,
   sharedCount,
+  takeaway,
   topHoldings,
   date,
 }: ExampleData) {
@@ -29,6 +31,7 @@ export default function ExampleResult({
         tickerB={tickerB}
         weightedOverlap={weightedOverlap}
         sharedCount={sharedCount}
+        takeaway={takeaway}
         note={`Example, using holdings from ${formatDate(date)}`}
       />
       <SharedHoldingsTable

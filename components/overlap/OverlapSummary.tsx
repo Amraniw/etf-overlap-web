@@ -6,6 +6,8 @@ interface OverlapSummaryProps {
   tickerB: string;
   weightedOverlap: number;
   sharedCount: number;
+  // The result in a few plain sentences.
+  takeaway: string[];
   // Says where the figures come from when they are not the visitor's own.
   note?: string;
   // Shown across from the heading.
@@ -16,8 +18,7 @@ interface OverlapSummaryProps {
 
 type OverlapTone = "success" | "warning" | "danger";
 
-// Thresholds mirror generateInsights() in lib/analysis.ts, so the visual
-// classification here always agrees with the text insights generated later.
+// Same limits as lib/takeaway.ts, so the label and the sentences agree.
 function classifyOverlap(weightedOverlap: number): { tone: OverlapTone; label: string } {
   if (weightedOverlap >= 50) {
     return { tone: "danger", label: "High overlap" };
@@ -39,6 +40,7 @@ export default function OverlapSummary({
   tickerB,
   weightedOverlap,
   sharedCount,
+  takeaway,
   note,
   action,
   headingRef,
@@ -74,13 +76,6 @@ export default function OverlapSummary({
     return controls.stop;
   }, [shown, percent, reduceMotion, isExample]);
 
-  const description =
-    tone === "danger"
-      ? `${tickerA} and ${tickerB} overlap significantly, so holding both may not meaningfully reduce risk.`
-      : tone === "warning"
-        ? `${tickerA} and ${tickerB} share a moderate amount of overlap. Some diversification benefit remains, but real correlation exists.`
-        : `${tickerA} and ${tickerB} share relatively little overlap, so holding both can meaningfully improve diversification.`;
-
   return (
     <section aria-label={`${tickerA} and ${tickerB} overlap`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
@@ -104,8 +99,11 @@ export default function OverlapSummary({
         </p>
         <div>
           <p className="type-title text-xl sm:text-2xl">{label}</p>
-          <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-muted sm:text-lg">
-            {description} {TONE_MEANING[tone]}
+          <p className="mt-3 max-w-[34rem] text-base leading-relaxed sm:text-lg">
+            {takeaway.join(" ")}
+          </p>
+          <p className="mt-4 max-w-[34rem] text-sm leading-relaxed text-muted">
+            {TONE_MEANING[tone]} This describes the two funds. It is not financial advice.
           </p>
         </div>
       </div>
