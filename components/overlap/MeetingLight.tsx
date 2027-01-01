@@ -19,10 +19,11 @@ void main() { gl_Position = vec4(p, 0.0, 1.0); }
 // Two dark discs, each lit along its edge: cobalt on the left, plum on the
 // right. Where the edges cross, the light turns warm, and the area inside both
 // discs - the overlap itself - carries a faint glow. Distances are measured in
-// canvas heights. A little noise hides banding in the dark blues.
+// screen heights. A little noise hides banding in the dark blues.
 const FRAGMENT = `
 precision highp float;
 uniform vec2 size;
+uniform float unit;
 uniform float time;
 uniform float centerY;
 uniform float radius;
@@ -54,7 +55,7 @@ vec3 disc(float d) {
 }
 
 void main() {
-  vec2 q = vec2(gl_FragCoord.x - 0.5 * size.x, size.y - gl_FragCoord.y) / size.y;
+  vec2 q = vec2(gl_FragCoord.x - 0.5 * size.x, size.y - gl_FragCoord.y) / unit;
 
   vec2 cA = vec2(-gap, centerY);
   vec2 cB = vec2(gap, centerY);
@@ -111,6 +112,13 @@ void main() {
 
 const ARRIVE_SECONDS = 2.4;
 
+// Phones: the light is soft, so it can be drawn small and stretched, and its
+// slow drift does not need every frame.
+const PHONE_DENSITY = 0.5;
+const PHONE_IDLE_MS = 30;
+const PHONE_SCROLL_MS = 14;
+const MIN_DENSITY = 0.35;
+
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -160,6 +168,7 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
     const uniform = (name: string) => gl.getUniformLocation(program, name);
     const uSize = uniform("size");
+    const uUnit = uniform("unit");
     const uTime = uniform("time");
     const uCenterY = uniform("centerY");
     const uRadius = uniform("radius");
@@ -167,34 +176,70 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
     const uArrive = uniform("arrive");
 
     const stillMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stage = canvas.parentElement as HTMLElement;
+    const wrapper = stage.parentElement as HTMLElement;
+    const section = target.closest("section") as HTMLElement;
+
     let current = targetRef.current;
     let time = 0;
     let last = 0;
     let visible = true;
     let frame = 0;
+    let scrolled = true;
 
-    const draw = (now: number) => {
-      frame = 0;
+    // Page measurements are cached so that scrolling never forces a layout.
+    let pinned = true;
+    let density = 1;
+    let limit = Infinity;
+    let wrapperTop = 0;
+    let travel = 0;
+    let width = 1;
+    let height = 1;
+    let unit = 1;
+    let formY = 0;
+    let titleY = 0;
+
+    const measure = () => {
+      const scroll = window.scrollY;
+      const outer = wrapper.getBoundingClientRect();
+      const form = target.getBoundingClientRect();
+      // On desktop the canvas is pinned to the screen. On phones it covers
+      // both screens and scrolls with the page, so it can never trail behind.
+      pinned = getComputedStyle(stage).position === "sticky";
+      width = Math.max(1, stage.clientWidth);
+      height = Math.max(1, stage.clientHeight);
+      unit = pinned ? height : Math.max(1, section.offsetTop);
+      wrapperTop = outer.top + scroll;
+      travel = pinned ? Math.max(0, outer.height - height) : 0;
+      formY = form.top + form.height / 2 - outer.top;
+      titleY = title.getBoundingClientRect().top - outer.top;
+
+      density = Math.min(
+        limit,
+        pinned ? Math.min(window.devicePixelRatio || 1, 1.5) : PHONE_DENSITY
+      );
+      const w = Math.max(1, Math.round(width * density));
+      const h = Math.max(1, Math.round(height * density));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        gl.viewport(0, 0, w, h);
+      }
+    };
+
+    const render = () => {
       const still = stillMotion.matches;
-      const running = !still && !pausedRef.current;
-      // Long gaps (a hidden tab) must not make the light jump.
-      const step = last ? Math.min(0.05, (now - last) / 1000) : 0;
-      last = running ? now : 0;
-      if (running) time += step;
-
-      const goal = targetRef.current;
-      current = running ? current + (goal - current) * (1 - Math.exp(-step * 2.2)) : goal;
+      const scroll = Math.max(0, window.scrollY - wrapperTop);
 
       // The discs stay centred on the form, so they travel with the page. On
       // the opening screen only their upper edges show, like two horizons;
       // scrolling pulls back until both whole discs frame the form.
-      const box = canvas.getBoundingClientRect();
-      const form = target.getBoundingClientRect();
-      const height = Math.max(1, box.height);
-      const aspect = box.width / height;
-      const centerY = (form.top + form.height / 2 - box.top) / height;
-      const startY = centerY + window.scrollY / height + Math.min(0, box.top) / height;
-      const pulled = still ? 0 : smooth(clamp01((startY - centerY) / Math.max(0.1, startY - 0.5)));
+      const aspect = width / unit;
+      const startY = formY / unit;
+      const centerY = startY - Math.min(scroll, travel) / unit;
+      const pulled = still
+        ? 0
+        : smooth(clamp01(scroll / unit / Math.max(0.1, startY - 0.5)));
       const arrive = still || pausedRef.current
         ? 1
         : 1 - Math.pow(1 - clamp01(time / ARRIVE_SECONDS), 4);
@@ -202,48 +247,107 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
       const horizon = mix(0.77, 0.64, smooth(clamp01((aspect - 0.6) / 0.8)));
       const nearRadius = startY - horizon;
       const nearGap = Math.min(0.3 * aspect, nearRadius * 0.62) * mix(1.5, 1, arrive);
-      const farRise = (form.top + form.height / 2 - title.getBoundingClientRect().top) / height + 0.085;
+      const farRise = (formY - titleY) / unit + 0.085;
       const spread = mix(0.72, 0.1, current);
       const farRadius = farRise / Math.sqrt(1 - spread * spread);
       const farGap = farRadius * spread;
 
       gl.uniform2f(uSize, canvas.width, canvas.height);
+      gl.uniform1f(uUnit, unit * density);
       gl.uniform1f(uTime, time);
       gl.uniform1f(uCenterY, centerY + (1 - arrive) * 0.1);
       gl.uniform1f(uRadius, mix(nearRadius, farRadius, pulled));
       gl.uniform1f(uGap, mix(nearGap, farGap, pulled));
       gl.uniform1f(uArrive, arrive);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+
+    // If a device misses frames, draw fewer pixels. Some screens simply run at
+    // a low rate, so if that does not help, go back to full quality and stop.
+    const SAMPLE = 40;
+    let previous = 0;
+    let frames = 0;
+    let elapsed = 0;
+    let slowBefore = 0;
+    let limitBefore = Infinity;
+    let watching = true;
+    const watchSpeed = (now: number) => {
+      const interval = previous ? now - previous : 0;
+      previous = now;
+      if (!watching || interval <= 0 || interval > 250) return;
+      frames += 1;
+      elapsed += interval;
+      if (frames < SAMPLE) return;
+      const average = elapsed / frames;
+      frames = 0;
+      elapsed = 0;
+      if (slowBefore && average > slowBefore * 0.85) {
+        limit = limitBefore;
+        watching = false;
+        measure();
+      } else if (average > 24 && density > MIN_DENSITY) {
+        slowBefore = average;
+        limitBefore = limit;
+        limit = Math.max(MIN_DENSITY, density * 0.6);
+        measure();
+      } else {
+        slowBefore = 0;
+      }
+    };
+
+    const tick = (now: number) => {
+      frame = 0;
+      const running = !stillMotion.matches && !pausedRef.current;
+      if (running) watchSpeed(now);
+      else previous = 0;
+
+      const due = pinned || now - last >= (scrolled ? PHONE_SCROLL_MS : PHONE_IDLE_MS);
+      if (!running || due) {
+        // Long gaps (a hidden tab) must not make the light jump.
+        const step = last ? Math.min(0.05, (now - last) / 1000) : 0;
+        last = running ? now : 0;
+        if (running) time += step;
+        const goal = targetRef.current;
+        current = running ? current + (goal - current) * (1 - Math.exp(-step * 2.2)) : goal;
+        scrolled = false;
+        render();
+      }
       if (running) schedule();
     };
     const schedule = () => {
-      if (!frame && visible) frame = requestAnimationFrame(draw);
+      if (!frame && visible) frame = requestAnimationFrame(tick);
     };
     redrawRef.current = schedule;
+    const onScroll = () => {
+      scrolled = true;
+      schedule();
+    };
 
+    // Resizing clears the canvas, so redraw before the browser paints.
     const resize = new ResizeObserver(() => {
-      const box = canvas.getBoundingClientRect();
-      const density = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.max(1, Math.round(box.width * density));
-      canvas.height = Math.max(1, Math.round(box.height * density));
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      measure();
+      render();
       schedule();
     });
-    resize.observe(canvas);
+    resize.observe(wrapper);
+    resize.observe(stage);
+    // Error messages change this box and move the form.
+    if (section.lastElementChild) resize.observe(section.lastElementChild);
     const inView = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       last = 0;
+      previous = 0;
       schedule();
     });
     inView.observe(canvas);
-    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     stillMotion.addEventListener("change", schedule);
 
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
       inView.disconnect();
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", onScroll);
       stillMotion.removeEventListener("change", schedule);
       redrawRef.current = () => {};
     };
@@ -252,8 +356,8 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
   return (
     <>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-night">
-        <div className="light-field sticky top-0 h-svh">
-          <canvas ref={canvasRef} className="h-full w-full" />
+        <div className="light-field h-full md:pointer-fine:sticky md:pointer-fine:top-0 md:pointer-fine:h-svh">
+          <canvas ref={canvasRef} className="block h-full w-full" />
         </div>
       </div>
       <button
