@@ -10,7 +10,7 @@ const onest = Onest({
 export const metadata: Metadata = {
   title: "ETF Overlap Analyzer",
   description:
-    "Compare two ETFs to see shared holdings, sector exposure differences, and diversification insights.",
+    "Compare two ETFs to see shared holdings, industry differences, and diversification insights.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

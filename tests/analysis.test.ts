@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { calculateWeightedOverlap, findSharedHoldings } from "@/lib/analysis";
+import { calculateWeightedOverlap, compareSectors, findSharedHoldings } from "@/lib/analysis";
 import type { EtfProfile } from "@/lib/types";
 
-function fund(ticker: string, holdings: Array<[string | null, number]>): EtfProfile {
+function fund(ticker: string, holdings: Array<[string, number]>): EtfProfile {
   return {
     ticker,
-    holdings: holdings.map(([symbol, weight]) => ({
-      symbol,
-      description: symbol ?? "US DOLLAR",
-      weight,
-    })),
+    name: ticker,
+    date: "2026-09-30",
+    source: "",
+    total: 100,
+    inFunds: 0,
+    holdings: holdings.map(([id, weight]) => ({ id, symbol: id, description: id, weight })),
     sectors: {},
   };
 }
@@ -37,17 +38,17 @@ describe("overlap score", () => {
   });
 
   it("is the same in both directions", () => {
-    const a = fund("A", [["X", 50], ["Y", 30], [null, 20]]);
-    const b = fund("B", [["Y", 45], ["X", 15], ["Z", 41], [null, -1]]);
+    const a = fund("A", [["X", 50], ["Y", 30], ["V", 20]]);
+    const b = fund("B", [["Y", 45], ["X", 15], ["Z", 41], ["W", -1]]);
     expect(score(a, b)).toBe(score(b, a));
     expect(findSharedHoldings(a, b)).toHaveLength(findSharedHoldings(b, a).length);
   });
 
-  it("never matches holdings that have no symbol", () => {
-    const a = fund("A", [["X", 50], [null, 25], [null, 25]]);
-    const b = fund("B", [["X", 50], [null, 50]]);
-    expect(findSharedHoldings(a, b).map((h) => h.symbol)).toEqual(["X"]);
-    expect(score(a, b)).toBe(50);
+  it("matches on the security ID, not the ticker", () => {
+    const a = fund("A", [["US1", 50]]);
+    const b = fund("B", [["US2", 50]]);
+    a.holdings[0].symbol = b.holdings[0].symbol = "SAME";
+    expect(findSharedHoldings(a, b)).toEqual([]);
   });
 
   it("does not let a negative position lower the score", () => {
@@ -60,5 +61,16 @@ describe("overlap score", () => {
     const complete = fund("A", [["X", 50], ["Y", 50]]);
     const incomplete = fund("B", [["X", 50]]);
     expect(score(complete, incomplete)).toBe(50);
+  });
+});
+
+describe("compareSectors", () => {
+  it("keeps an industry that only one fund holds", () => {
+    const a = { ...fund("A", [["X", 1]]), sectors: { Energy: 5 } };
+    const b = { ...fund("B", [["X", 1]]), sectors: { Finance: 3 } };
+    expect(compareSectors(a, b)).toEqual([
+      { sector: "Energy", weightA: 5, weightB: 0, difference: 5 },
+      { sector: "Finance", weightA: 0, weightB: 3, difference: 3 },
+    ]);
   });
 });

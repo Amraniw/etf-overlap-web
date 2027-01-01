@@ -1,12 +1,33 @@
+import type { ExampleData } from "@/components/overlap/ExampleResult";
 import OverlapAnalyzer from "@/components/overlap/OverlapAnalyzer";
+import { calculateWeightedOverlap, findSharedHoldings } from "@/lib/analysis";
+import { getEtfProfile } from "@/lib/fund-data";
+import { formatDate } from "@/lib/notices";
 
-const WORKED_EXAMPLE = [
-  { name: "Apple", weightA: "7.83%", weightB: "14.76%", counts: "7.83%" },
-  { name: "Nvidia", weightA: "5.37%", weightB: "9.95%", counts: "5.37%" },
-  { name: "Microsoft", weightA: "5.37%", weightB: "10.31%", counts: "5.37%" },
-];
+const EXAMPLE = { tickerA: "SPY", tickerB: "VUG" };
 
-export default function Home() {
+async function getExample(): Promise<ExampleData> {
+  const [a, b] = await Promise.all([
+    getEtfProfile(EXAMPLE.tickerA),
+    getEtfProfile(EXAMPLE.tickerB),
+  ]);
+  if (a.date !== b.date) throw new Error("The example funds need holdings from the same day");
+  const shared = findSharedHoldings(a, b).sort((x, y) => y.sharedWeight - x.sharedWeight);
+  return {
+    ...EXAMPLE,
+    weightedOverlap: calculateWeightedOverlap(shared),
+    sharedCount: shared.length,
+    topHoldings: shared.slice(0, 4),
+    date: a.date,
+  };
+}
+
+export default async function Home() {
+  const example = await getExample();
+  const worked = example.topHoldings.slice(0, 3);
+  const rest =
+    example.weightedOverlap - worked.reduce((sum, holding) => sum + holding.sharedWeight, 0);
+
   return (
     <>
       <header className="on-night absolute inset-x-0 top-0 z-10 text-white">
@@ -22,13 +43,13 @@ export default function Home() {
       </header>
 
       <main className="flex-1">
-        <OverlapAnalyzer>
+        <OverlapAnalyzer example={example}>
           <section className="flex min-h-svh flex-col items-center px-5 pt-[max(7rem,19svh)] text-center sm:px-10">
             <h1 className="type-hero max-w-[66rem] text-[2.75rem] sm:text-6xl lg:text-[5.5rem]">
               See exactly how much your ETFs actually overlap.
             </h1>
             <p className="mt-6 max-w-[40rem] text-balance text-lg leading-relaxed text-on-night md:text-xl">
-              Compare two ETFs to uncover shared holdings, sector exposure gaps, and
+              Compare two ETFs to uncover shared holdings, industry differences, and
               diversification risk, backed by real fund data.
             </p>
             <a
@@ -60,36 +81,36 @@ export default function Home() {
           <div>
             <table className="w-full border-collapse text-left text-base sm:text-lg">
               <caption className="pb-5 text-left text-base text-muted">
-                SPY and VUG, using fund data retrieved on December 31, 2026
+                {example.tickerA} and {example.tickerB}, using holdings from {formatDate(example.date)}
               </caption>
               <thead className="text-sm text-muted sm:text-base">
                 <tr>
                   <th scope="col" className="pb-3 font-medium">Company</th>
-                  <th scope="col" className="pb-3 text-right font-medium">SPY</th>
-                  <th scope="col" className="pb-3 text-right font-medium">VUG</th>
+                  <th scope="col" className="pb-3 text-right font-medium">{example.tickerA}</th>
+                  <th scope="col" className="pb-3 text-right font-medium">{example.tickerB}</th>
                   <th scope="col" className="pb-3 text-right font-medium">Counts</th>
                 </tr>
               </thead>
               <tbody>
-                {WORKED_EXAMPLE.map((row) => (
-                  <tr key={row.name} className="border-t border-line">
-                    <th scope="row" className="py-5 font-semibold">{row.name}</th>
-                    <td className="py-5 text-right text-muted">{row.weightA}</td>
-                    <td className="py-5 text-right text-muted">{row.weightB}</td>
-                    <td className="py-5 text-right font-semibold">{row.counts}</td>
+                {worked.map((holding) => (
+                  <tr key={holding.id} className="border-t border-line">
+                    <th scope="row" className="py-5 font-semibold">{holding.description}</th>
+                    <td className="py-5 text-right text-muted">{holding.weightA.toFixed(2)}%</td>
+                    <td className="py-5 text-right text-muted">{holding.weightB.toFixed(2)}%</td>
+                    <td className="py-5 text-right font-semibold">{holding.sharedWeight.toFixed(2)}%</td>
                   </tr>
                 ))}
                 <tr className="border-t border-line">
                   <th scope="row" colSpan={3} className="py-5 font-semibold">
-                    110 more shared holdings
+                    {example.sharedCount - worked.length} more shared holdings
                   </th>
-                  <td className="py-5 text-right font-semibold">36.98%</td>
+                  <td className="py-5 text-right font-semibold">{rest.toFixed(2)}%</td>
                 </tr>
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-ink text-xl font-semibold sm:text-2xl">
                   <th scope="row" colSpan={3} className="pt-5 font-semibold">Overlap</th>
-                  <td className="pt-5 text-right">55.5%</td>
+                  <td className="pt-5 text-right">{example.weightedOverlap.toFixed(1)}%</td>
                 </tr>
               </tfoot>
             </table>
@@ -111,7 +132,8 @@ export default function Home() {
             </a>
           </div>
           <p className="mt-20 text-sm text-on-night sm:mt-28 sm:text-base">
-            ETF Overlap Analyzer, built with Next.js. Market data from Alpha Vantage.
+            ETF Overlap Analyzer, built with Next.js. Holdings come from the reports funds file with the US Securities and Exchange
+            Commission (SEC) every quarter.
           </p>
         </div>
       </footer>

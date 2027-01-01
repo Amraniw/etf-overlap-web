@@ -32,30 +32,28 @@ Confirmed functionality:
 
 - Compares exactly two different tickers, each 1 to 6 letters.
 - Overlap levels: low is under 25%, moderate is 25% up to 50%, high is 50% and over. High overlap also shows a diversification warning.
-- Shows the ten largest shared holdings, and only the sectors reported for both funds.
+- Shows the ten largest shared holdings, and industry groups based on SEC industry codes.
 - Results are not saved and do not have their own link.
 
 Binding constraints:
 
-- **Free data plan only.** Market data comes from Alpha Vantage's free tier, which limits how many requests can be made. Real requests are spaced at least 1.2 seconds apart, and each fund is cached for 24 hours. New features must fit within this.
+- **Free, public data only.** Holdings come from N-PORT reports funds file with the SEC, prepared ahead of time by `scripts/sec` and shipped in `data/`. They are a few months old, so every result shows its holdings date. Covers US stock ETFs with at least $100 million in assets.
 - **No financial advice.** Explain the overlap as facts. Never tell people what to buy, sell or hold.
 - **No sign-up.** Anyone can compare two ETFs straight away, without an account.
 - **Beginner-friendly words.** Plain English throughout; explain any finance term that has to be used.
 
-Known issue, seen 2026-12-31: Alpha Vantage returned no data for QQQ, on both the live site and a local copy. The example pairs no longer use it.
-
 Undecided:
 
-- How regular use by many people fits within the free data plan's request limit.
+- How the data gets refreshed each quarter: by hand with `npm run data:refresh`, or automatically.
 
 ## Brand Commitments
 
 - Product name: ETF Overlap Analyzer. The header wordmark is "Overlap".
-- Market data is credited to Alpha Vantage.
+- Holdings are credited to the funds' SEC reports.
 
 ## Evidence on Hand
 
-- Real fund holdings and sector weights from Alpha Vantage, through `app/api/overlap/route.ts`.
+- Real fund holdings from SEC filings, through `app/api/overlap/route.ts`.
 - There are no testimonials, user numbers, press mentions or case studies. Do not invent any.
 
 ## Product Principles
@@ -64,4 +62,4 @@ Undecided:
 2. **Plain over clever.** If a beginner would need to look a word up, explain it or replace it.
 3. **Show the facts, leave the decision.** Describe what two funds share and let the investor decide what to do.
 4. **Only real numbers.** When fund data is missing or unavailable, say so clearly; never fill the gap.
-5. **Worth coming back to.** Favour what makes repeat checks quick, within the free data limit.
+5. **Worth coming back to.** Favour what makes repeat checks quick, within the limits of quarterly data.

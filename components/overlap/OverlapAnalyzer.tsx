@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import type { OverlapResult } from "@/lib/types";
-import ExampleResult from "./ExampleResult";
+import DataNotes from "./DataNotes";
+import ExampleResult, { type ExampleData } from "./ExampleResult";
 import InsightsList from "./InsightsList";
 import MeetingLight from "./MeetingLight";
 import OverlapSummary from "./OverlapSummary";
@@ -13,6 +14,8 @@ import TickerForm from "./TickerForm";
 
 type Status = "idle" | "loading" | "success" | "error";
 
+const REQUEST_TIMEOUT_MS = 20_000;
+
 interface ApiErrorBody {
   error?: string;
 }
@@ -20,9 +23,11 @@ interface ApiErrorBody {
 interface OverlapAnalyzerProps {
   // The opening screen, shown above the form.
   children: ReactNode;
+  // A real comparison, shown until the visitor runs their own.
+  example: ExampleData;
 }
 
-export default function OverlapAnalyzer({ children }: OverlapAnalyzerProps) {
+export default function OverlapAnalyzer({ children, example }: OverlapAnalyzerProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [result, setResult] = useState<OverlapResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -36,6 +41,7 @@ export default function OverlapAnalyzer({ children }: OverlapAnalyzerProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tickerA, tickerB }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
 
       const data = (await response.json()) as OverlapResult | ApiErrorBody;
@@ -52,9 +58,14 @@ export default function OverlapAnalyzer({ children }: OverlapAnalyzerProps) {
 
       setResult(data as OverlapResult);
       setStatus("success");
-    } catch {
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === "TimeoutError";
       setStatus("error");
-      setErrorMessage("Couldn't reach the server. Check your connection and try again.");
+      setErrorMessage(
+        timedOut
+          ? "This is taking longer than it should. Please try again."
+          : "Couldn't reach the server. Check your connection and try again."
+      );
     }
   }
 
@@ -113,6 +124,7 @@ export default function OverlapAnalyzer({ children }: OverlapAnalyzerProps) {
                 weightedOverlap={result.weightedOverlap}
                 sharedCount={result.sharedHoldings.length}
               />
+              <DataNotes funds={result.funds} notices={result.notices} />
               <SharedHoldingsTable
                 tickerA={result.tickerA}
                 tickerB={result.tickerB}
@@ -132,7 +144,7 @@ export default function OverlapAnalyzer({ children }: OverlapAnalyzerProps) {
               <InsightsList insights={result.insights} />
             </>
           ) : (
-            <ExampleResult />
+            <ExampleResult {...example} />
           )}
         </div>
       </div>

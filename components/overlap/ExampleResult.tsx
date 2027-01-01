@@ -1,28 +1,42 @@
+import { formatDate } from "@/lib/notices";
 import type { SharedHolding } from "@/lib/types";
 import OverlapSummary from "./OverlapSummary";
 import SharedHoldingsTable from "./SharedHoldingsTable";
 
-// A real comparison captured from the app, shown until the visitor runs their
-// own. The date is when we retrieved it: Alpha Vantage
-// does not say which day the holdings themselves are from.
-const TOP_HOLDINGS: SharedHolding[] = [
-  { symbol: "AAPL", description: "APPLE INC", weightA: 7.83, weightB: 14.76, sharedWeight: 7.83 },
-  { symbol: "NVDA", description: "NVIDIA CORP", weightA: 5.37, weightB: 9.95, sharedWeight: 5.37 },
-  { symbol: "MSFT", description: "MICROSOFT CORP", weightA: 5.37, weightB: 10.31, sharedWeight: 5.37 },
-  { symbol: "AMZN", description: "AMAZON.COM INC", weightA: 4.18, weightB: 4.49, sharedWeight: 4.18 },
-];
+export interface ExampleData {
+  tickerA: string;
+  tickerB: string;
+  weightedOverlap: number;
+  sharedCount: number;
+  topHoldings: SharedHolding[];
+  date: string;
+}
 
-export default function ExampleResult() {
+// A real comparison worked out when the site is built, shown until the visitor
+// runs their own.
+export default function ExampleResult({
+  tickerA,
+  tickerB,
+  weightedOverlap,
+  sharedCount,
+  topHoldings,
+  date,
+}: ExampleData) {
   return (
     <>
       <OverlapSummary
-        tickerA="SPY"
-        tickerB="VUG"
-        weightedOverlap={55.5}
-        sharedCount={113}
-        note="Example, using fund data retrieved on December 31, 2026"
+        tickerA={tickerA}
+        tickerB={tickerB}
+        weightedOverlap={weightedOverlap}
+        sharedCount={sharedCount}
+        note={`Example, using holdings from ${formatDate(date)}`}
       />
-      <SharedHoldingsTable tickerA="SPY" tickerB="VUG" holdings={TOP_HOLDINGS} total={113} />
+      <SharedHoldingsTable
+        tickerA={tickerA}
+        tickerB={tickerB}
+        holdings={topHoldings}
+        total={sharedCount}
+      />
     </>
   );
 }

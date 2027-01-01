@@ -6,35 +6,20 @@ interface SectorComparisonChartProps {
   sectors: SectorComparisonRow[];
 }
 
-const SECTOR_LABELS: Record<string, string> = {
-  "INFORMATION TECHNOLOGY": "Info Tech",
-  FINANCIALS: "Financials",
-  "COMMUNICATION SERVICES": "Comm Svcs",
-  "CONSUMER DISCRETIONARY": "Cons Disc",
-  HEALTHCARE: "Healthcare",
-  INDUSTRIALS: "Industrials",
-  "CONSUMER STAPLES": "Cons Staples",
-  ENERGY: "Energy",
-  UTILITIES: "Utilities",
-  MATERIALS: "Materials",
-  "REAL ESTATE": "Real Estate",
+// Shorter names for the narrow chart columns.
+const SHORT_LABELS: Record<string, string> = {
+  "Communications and media": "Media and telecom",
+  "Retail and restaurants": "Retail",
+  "Food, drink and household goods": "Food and household",
+  "Cars, clothing and leisure": "Cars and leisure",
+  "Business and personal services": "Services",
+  "Industry and transport": "Industry",
 };
-
-function shortSectorLabel(sector: string): string {
-  return (
-    SECTOR_LABELS[sector.toUpperCase()] ??
-    sector
-      .toLowerCase()
-      .split(" ")
-      .map((word) => (word.length > 0 ? word[0].toUpperCase() + word.slice(1) : word))
-      .join(" ")
-  );
-}
 
 // Plot area height in px - bars are positioned against this fixed frame so
 // every column's baseline lines up regardless of label text length.
 const PLOT_HEIGHT = 240;
-const MIN_COLUMN_WIDTH = 64;
+const MIN_COLUMN_WIDTH = 72;
 
 export default function SectorComparisonChart({
   tickerA,
@@ -55,7 +40,7 @@ export default function SectorComparisonChart({
   return (
     <section className="min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <h2 className="type-title text-2xl sm:text-3xl">Sector mix</h2>
+        <h2 className="type-title text-2xl sm:text-3xl">Industry mix</h2>
         <div className="flex items-center gap-6 text-sm font-medium sm:text-base">
           <span className="inline-flex items-center gap-2">
             <span className="h-3 w-3 rounded-full bg-fund-a" />
@@ -70,7 +55,7 @@ export default function SectorComparisonChart({
 
       {sorted.length === 0 ? (
         <p className="mt-8 text-base text-muted">
-          No comparable sector data available.
+          No industry data available for these funds.
         </p>
       ) : (
         <div className="mt-10 flex items-start gap-3">
@@ -82,17 +67,22 @@ export default function SectorComparisonChart({
             <span>0%</span>
           </div>
 
-          <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden pb-2" tabIndex={0} role="group" aria-label="Sector mix chart">
-            <div className="flex min-w-max">
+          <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden pb-2" tabIndex={0} role="group" aria-label="Industry mix chart">
+            <div
+              className="grid"
+              style={{
+                gridTemplateColumns: `repeat(${sorted.length}, minmax(${MIN_COLUMN_WIDTH}px, 1fr))`,
+              }}
+            >
               {sorted.map((row) => {
-                const label = shortSectorLabel(row.sector);
+                const label = SHORT_LABELS[row.sector] ?? row.sector;
                 const bars = [
                   { ticker: tickerA, weight: row.weightA, color: "bg-fund-a" },
                   { ticker: tickerB, weight: row.weightB, color: "bg-fund-b" },
                 ];
 
                 return (
-                  <div key={row.sector} className="flex-1" style={{ minWidth: MIN_COLUMN_WIDTH }}>
+                  <div key={row.sector}>
                     <div
                       className="flex items-end justify-center gap-0.5 border-b border-ink/25"
                       style={{ height: PLOT_HEIGHT }}

@@ -1,17 +1,10 @@
+import { UNCLASSIFIED } from "@/lib/analysis";
 import type { SectorComparisonRow } from "@/lib/types";
 
 interface SectorComparisonViewProps {
   tickerA: string;
   tickerB: string;
   sectors: SectorComparisonRow[];
-}
-
-function toTitleCase(value: string): string {
-  return value
-    .toLowerCase()
-    .split(" ")
-    .map((word) => (word.length > 0 ? word[0].toUpperCase() + word.slice(1) : word))
-    .join(" ");
 }
 
 export default function SectorComparisonView({
@@ -21,6 +14,10 @@ export default function SectorComparisonView({
 }: SectorComparisonViewProps) {
   const sorted = [...sectors].sort((a, b) => b.difference - a.difference);
 
+  const unclassified = sectors.find((row) => row.sector === UNCLASSIFIED);
+  const hasManyUnclassified =
+    unclassified !== undefined && Math.max(unclassified.weightA, unclassified.weightB) >= 10;
+
   const maxWeight = sorted.reduce(
     (max, row) => Math.max(max, row.weightA, row.weightB),
     0
@@ -28,14 +25,18 @@ export default function SectorComparisonView({
 
   return (
     <section>
-      <h2 className="type-title text-2xl sm:text-3xl">Sector exposure</h2>
-      <p className="mt-3 text-base text-muted">
-        The gap between {tickerA} and {tickerB} in each sector, largest first.
+      <h2 className="type-title text-2xl sm:text-3xl">Industry differences</h2>
+      <p className="mt-3 max-w-[44rem] text-base text-muted">
+        The gap between {tickerA} and {tickerB} in each industry, largest first. These groups
+        come from SEC industry codes, so they differ from the sectors on a fund&apos;s own
+        website. Visa, for example, counts as business services.
+        {hasManyUnclassified &&
+          " Companies that don't register with the SEC, mostly outside the US, have no code and are shown as not classified."}
       </p>
 
       {sorted.length === 0 ? (
         <p className="mt-8 text-base text-muted">
-          No comparable sector data available.
+          No industry data available for these funds.
         </p>
       ) : (
         <ul className="mt-8">
@@ -50,7 +51,7 @@ export default function SectorComparisonView({
                 key={row.sector}
                 className="grid grid-cols-[1fr_auto] items-center gap-x-8 gap-y-3 border-t border-line py-5 md:grid-cols-[13rem_1fr_13rem_6rem]"
               >
-                <span className="text-base font-semibold">{toTitleCase(row.sector)}</span>
+                <span className="text-base font-semibold">{row.sector}</span>
 
                 <div className="order-last col-span-2 px-2 md:order-none md:col-span-1" aria-hidden="true">
                   <div className="relative h-4">

@@ -6,26 +6,27 @@ import {
   SharedHolding,
 } from "./types";
 
+// Companies the SEC has no industry code for, mostly ones listed outside the US.
+export const UNCLASSIFIED = "Not classified";
+
 export function findSharedHoldings(
   etfA: EtfProfile,
   etfB: EtfProfile
 ): SharedHolding[] {
-  const holdingsB = new Map<string, Holding>();
-  for (const holding of etfB.holdings) {
-    if (holding.symbol !== null) holdingsB.set(holding.symbol, holding);
-  }
+  const holdingsB = new Map<string, Holding>(
+    etfB.holdings.map((holding) => [holding.id, holding])
+  );
 
   const shared: SharedHolding[] = [];
 
   for (const holdingA of etfA.holdings) {
-    // Without a ticker there is nothing to show two positions are the same.
-    if (holdingA.symbol === null) continue;
-    const holdingB = holdingsB.get(holdingA.symbol);
+    const holdingB = holdingsB.get(holdingA.id);
     if (!holdingB) continue;
     // A negative weight is a short or a cash adjustment, not shared ownership.
     if (holdingA.weight < 0 || holdingB.weight < 0) continue;
 
     shared.push({
+      id: holdingA.id,
       symbol: holdingA.symbol,
       description: holdingA.description,
       weightA: holdingA.weight,
@@ -47,9 +48,11 @@ export function compareSectors(
 ): SectorComparisonRow[] {
   const comparisons: SectorComparisonRow[] = [];
 
-  for (const [sector, weightA] of Object.entries(etfA.sectors)) {
-    const weightB = etfB.sectors[sector];
-    if (weightB === undefined) continue;
+  // A group only one fund holds is a real difference, so it stays in at 0%.
+  const sectors = new Set([...Object.keys(etfA.sectors), ...Object.keys(etfB.sectors)]);
+  for (const sector of sectors) {
+    const weightA = etfA.sectors[sector] ?? 0;
+    const weightB = etfB.sectors[sector] ?? 0;
 
     comparisons.push({
       sector,
@@ -92,7 +95,7 @@ export function generateInsights(
 
   if (topShared.length > 0) {
     const topList = topShared
-      .map((holding) => `${holding.symbol} (${holding.sharedWeight.toFixed(1)}%)`)
+      .map((holding) => `${holding.symbol || holding.description} (${holding.sharedWeight.toFixed(1)}%)`)
       .join(", ");
     insights.push({
       message: `Top shared holdings: ${topList}.`,
@@ -100,8 +103,9 @@ export function generateInsights(
     });
   }
 
-  if (sectorComparison.length > 0) {
-    const largestDiffSector = sectorComparison.reduce((largest, row) =>
+  const classified = sectorComparison.filter((row) => row.sector !== UNCLASSIFIED);
+  if (classified.length > 0) {
+    const largestDiffSector = classified.reduce((largest, row) =>
       row.difference > largest.difference ? row : largest
     );
 
@@ -115,7 +119,7 @@ export function generateInsights(
         largestDiffSector.weightA > largestDiffSector.weightB ? tickerA : tickerB;
 
       insights.push({
-        message: `Largest sector difference: ${largestDiffSector.sector} (${largestDiffSector.difference.toFixed(1)} points), where ${higherEtf} has the higher weight.`,
+        message: `Largest industry difference: ${largestDiffSector.sector} (${largestDiffSector.difference.toFixed(1)} points), where ${higherEtf} has the higher weight.`,
         severity: "info",
       });
     }

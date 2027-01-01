@@ -2,9 +2,10 @@
 // e.g. 7.2 means the position/sector is 7.2% of the fund.
 
 export interface Holding {
-  // null when the source gives no ticker: cash, swaps, unidentified companies.
-  // These count towards the fund but can never be matched with another fund.
-  symbol: string | null;
+  // The security's ISIN, the worldwide ID used to match holdings between funds.
+  id: string;
+  // Only for display. Empty when the security has no US ticker we know of.
+  symbol: string;
   description: string;
   weight: number;
 }
@@ -13,11 +14,20 @@ export type SectorAllocation = Record<string, number>;
 
 export interface EtfProfile {
   ticker: string;
+  name: string;
+  // The day the holdings are from, as YYYY-MM-DD. Not the day they were filed.
+  date: string;
+  source: string;
+  // Everything in the fund, including cash and other positions with no ID.
+  total: number;
+  // The part held through other funds.
+  inFunds: number;
   holdings: Holding[];
   sectors: SectorAllocation;
 }
 
 export interface SharedHolding {
+  id: string;
   symbol: string;
   description: string;
   weightA: number;
@@ -43,6 +53,13 @@ export interface Insight {
   severity: InsightSeverity;
 }
 
+export interface FundSource {
+  ticker: string;
+  name: string;
+  date: string;
+  source: string;
+}
+
 export interface OverlapResult {
   tickerA: string;
   tickerB: string;
@@ -50,4 +67,7 @@ export interface OverlapResult {
   sharedHoldings: SharedHolding[];
   sectorComparison: SectorComparisonRow[];
   insights: Insight[];
+  funds: [FundSource, FundSource];
+  // What a reader should know before trusting the score.
+  notices: string[];
 }

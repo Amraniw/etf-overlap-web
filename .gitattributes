@@ -1,0 +1,2 @@
+# Prepared data: never change line endings, and leave it out of language stats.
+data/** -text linguist-generated

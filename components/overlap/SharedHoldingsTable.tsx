@@ -67,12 +67,20 @@ export default function SharedHoldingsTable({
                     : 0;
 
                 return (
-                  <tr key={holding.symbol} className="border-t border-line transition-colors duration-150 hover:bg-ground">
+                  <tr key={holding.id} className="border-t border-line transition-colors duration-150 hover:bg-ground">
                     <td className="py-4 pr-3">
-                      <span className="block font-semibold">{holding.symbol}</span>
-                      <span className="mt-0.5 block max-w-[7rem] truncate text-sm text-muted sm:max-w-[16rem]">
-                        {holding.description}
-                      </span>
+                      {holding.symbol ? (
+                        <>
+                          <span className="block font-semibold">{holding.symbol}</span>
+                          <span className="mt-0.5 block max-w-[7rem] truncate text-sm text-muted sm:max-w-[16rem]">
+                            {holding.description}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="block max-w-[7rem] font-semibold sm:max-w-[16rem]">
+                          {holding.description}
+                        </span>
+                      )}
                     </td>
                     <td className="px-2 py-4 text-right text-muted sm:px-4">
                       {holding.weightA.toFixed(2)}%

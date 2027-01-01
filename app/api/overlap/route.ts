@@ -5,87 +5,87 @@ import {
   findSharedHoldings,
   generateInsights,
 } from "@/lib/analysis";
-import { EtfApiError, getEtfProfile, type EtfApiErrorKind } from "@/lib/etf-api";
-import type { EtfProfile, OverlapResult } from "@/lib/types";
+import { FundError, getEtfProfile, type FundErrorKind } from "@/lib/fund-data";
+import { getNotices } from "@/lib/notices";
+import { secondsToWait } from "@/lib/rate-limit";
+import type { EtfProfile, FundSource, OverlapResult } from "@/lib/types";
 
-interface OverlapRequestBody {
-  tickerA: string;
-  tickerB: string;
-}
-
-// Maps each classified failure mode to the HTTP status a client should act
-// on - e.g. a frontend can retry automatically on 429 but not on 404.
-const ETF_API_ERROR_STATUS: Record<EtfApiErrorKind, number> = {
-  rate_limited: 429,
-  invalid_ticker: 404,
-  upstream_error: 502,
-  config_error: 500,
+const ERROR_STATUS: Record<FundErrorKind, number> = {
+  invalid_ticker: 400,
+  unknown_ticker: 404,
+  not_an_etf: 422,
+  not_covered: 422,
+  bad_data: 500,
 };
 
+const fail = (error: string, status: number, headers?: HeadersInit) =>
+  NextResponse.json({ error }, { status, headers });
+
+const sourceOf = ({ ticker, name, date, source }: EtfProfile): FundSource => ({
+  ticker,
+  name,
+  date,
+  source,
+});
+
 export async function POST(request: NextRequest) {
-  let body: OverlapRequestBody;
+  // Vercel sets this header itself, so a visitor can't fake it there.
+  const visitor = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  const wait = secondsToWait(visitor);
+  if (wait > 0) {
+    return fail("That's a lot of comparisons at once. Please wait a minute and try again.", 429, {
+      "Retry-After": String(wait),
+    });
+  }
+
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "Request body must be valid JSON." },
-      { status: 400 }
-    );
+    return fail("Request body must be valid JSON.", 400);
   }
 
-  const { tickerA, tickerB } = body;
-
-  if (!tickerA || !tickerB) {
-    return NextResponse.json(
-      { error: "Both tickerA and tickerB are required." },
-      { status: 400 }
-    );
+  const { tickerA, tickerB } = (body ?? {}) as Record<string, unknown>;
+  if (typeof tickerA !== "string" || typeof tickerB !== "string" || !tickerA || !tickerB) {
+    return fail("Both tickerA and tickerB are required.", 400);
   }
 
   let etfA: EtfProfile;
   let etfB: EtfProfile;
   try {
-    // getEtfProfile() caches by ticker and internally spaces out real
-    // Alpha Vantage requests (see lib/etf-api.ts), so it's safe to request
-    // both tickers concurrently here: cache hits resolve immediately, and
-    // any genuinely uncached requests are still throttled correctly.
-    [etfA, etfB] = await Promise.all([
-      getEtfProfile(tickerA),
-      getEtfProfile(tickerB),
-    ]);
+    [etfA, etfB] = await Promise.all([getEtfProfile(tickerA), getEtfProfile(tickerB)]);
   } catch (error) {
-    if (error instanceof EtfApiError) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: ETF_API_ERROR_STATUS[error.kind] }
-      );
+    if (error instanceof FundError) {
+      if (error.kind === "bad_data") console.error("Damaged fund data:", error.ticker);
+      return fail(error.message, ERROR_STATUS[error.kind]);
     }
-
     console.error("Overlap request failed:", error);
-    return NextResponse.json(
-      { error: "Something went wrong on our side. Please try again in a minute." },
-      { status: 500 }
-    );
+    return fail("Something went wrong on our side. Please try again in a minute.", 500);
+  }
+
+  if (etfA.ticker === etfB.ticker) {
+    return fail("Enter two different tickers to compare.", 400);
   }
 
   const sharedHoldings = findSharedHoldings(etfA, etfB);
   const weightedOverlap = calculateWeightedOverlap(sharedHoldings);
   const sectorComparison = compareSectors(etfA, etfB);
-  const insights = generateInsights(
-    tickerA,
-    tickerB,
-    weightedOverlap,
-    sharedHoldings,
-    sectorComparison
-  );
 
   const result: OverlapResult = {
-    tickerA,
-    tickerB,
+    tickerA: etfA.ticker,
+    tickerB: etfB.ticker,
     weightedOverlap,
     sharedHoldings,
     sectorComparison,
-    insights,
+    insights: generateInsights(
+      etfA.ticker,
+      etfB.ticker,
+      weightedOverlap,
+      sharedHoldings,
+      sectorComparison
+    ),
+    funds: [sourceOf(etfA), sourceOf(etfB)],
+    notices: getNotices(etfA, etfB),
   };
 
   return NextResponse.json(result);
