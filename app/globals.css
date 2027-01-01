@@ -18,6 +18,17 @@
   --shared: #0c1838;
 
   --danger: #b4232c;
+
+  /* Large soft shadows make phones miss frames while scrolling. */
+  --lift-form: 0 6px 16px -6px rgb(3 7 22 / 0.5);
+  --lift-sheet: none;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --lift-form: 0 32px 64px -24px rgb(3 7 22 / 0.7);
+    --lift-sheet: 0 40px 80px -48px rgb(12 24 56 / 0.35);
+  }
 }
 
 @theme inline {
@@ -35,8 +46,8 @@
 
   --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-form: 0 32px 64px -24px rgb(3 7 22 / 0.7);
-  --shadow-sheet: 0 40px 80px -48px rgb(12 24 56 / 0.35);
+  --shadow-form: var(--lift-form);
+  --shadow-sheet: var(--lift-sheet);
 
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 }

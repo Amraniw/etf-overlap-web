@@ -115,8 +115,9 @@ const ARRIVE_SECONDS = 2.4;
 // Phones: the light is soft, so it can be drawn small and stretched, and its
 // slow drift does not need every frame.
 const PHONE_DENSITY = 0.5;
-const PHONE_IDLE_MS = 30;
-const PHONE_SCROLL_MS = 14;
+const PHONE_FRAME_MS = 30;
+// Nothing is drawn while a phone is scrolling; motion resumes this long after.
+const PHONE_REST_MS = 140;
 const MIN_DENSITY = 0.35;
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -185,7 +186,9 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
     let last = 0;
     let visible = true;
     let frame = 0;
-    let scrolled = true;
+    let scrolling = false;
+    let restTimer = 0;
+    let framed = -1;
 
     // Page measurements are cached so that scrolling never forces a layout.
     let pinned = true;
@@ -239,7 +242,9 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
       const centerY = startY - Math.min(scroll, travel) / unit;
       const pulled = still
         ? 0
-        : smooth(clamp01(scroll / unit / Math.max(0.1, startY - 0.5)));
+        : pinned
+          ? smooth(clamp01(scroll / unit / Math.max(0.1, startY - 0.5)))
+          : framed;
       const arrive = still || pausedRef.current
         ? 1
         : 1 - Math.pow(1 - clamp01(time / ARRIVE_SECONDS), 4);
@@ -295,13 +300,21 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
       }
     };
 
+    // On phones the view pulls back after the page comes to rest: 0 on the
+    // opening screen, 1 on the form.
+    const followScreen = (step: number) => {
+      const goal = window.scrollY - wrapperTop > unit * 0.4 ? 1 : 0;
+      framed = framed < 0 ? goal : framed + (goal - framed) * (1 - Math.exp(-step * 5));
+    };
+
     const tick = (now: number) => {
       frame = 0;
+      if (scrolling) return;
       const running = !stillMotion.matches && !pausedRef.current;
       if (running) watchSpeed(now);
       else previous = 0;
 
-      const due = pinned || now - last >= (scrolled ? PHONE_SCROLL_MS : PHONE_IDLE_MS);
+      const due = pinned || now - last >= PHONE_FRAME_MS;
       if (!running || due) {
         // Long gaps (a hidden tab) must not make the light jump.
         const step = last ? Math.min(0.05, (now - last) / 1000) : 0;
@@ -309,26 +322,36 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
         if (running) time += step;
         const goal = targetRef.current;
         current = running ? current + (goal - current) * (1 - Math.exp(-step * 2.2)) : goal;
-        scrolled = false;
+        followScreen(running ? step : Infinity);
         render();
       }
       if (running) schedule();
     };
     const schedule = () => {
-      if (!frame && visible) frame = requestAnimationFrame(tick);
+      if (!frame && visible && !scrolling) frame = requestAnimationFrame(tick);
     };
     redrawRef.current = schedule;
     const onScroll = () => {
-      scrolled = true;
-      schedule();
+      if (pinned) return schedule();
+      scrolling = true;
+      window.clearTimeout(restTimer);
+      restTimer = window.setTimeout(() => {
+        scrolling = false;
+        last = 0;
+        previous = 0;
+        schedule();
+      }, PHONE_REST_MS);
     };
 
     // Resizing clears the canvas, so redraw before the browser paints.
     const resize = new ResizeObserver(() => {
       measure();
+      if (framed < 0) followScreen(0);
       render();
       schedule();
     });
+    // The canvas covers it, so the fallback need not be painted too.
+    stage.style.background = "none";
     resize.observe(wrapper);
     resize.observe(stage);
     // Error messages change this box and move the form.
@@ -341,13 +364,16 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
     });
     inView.observe(canvas);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("touchmove", onScroll, { passive: true });
     stillMotion.addEventListener("change", schedule);
 
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
       inView.disconnect();
+      window.clearTimeout(restTimer);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("touchmove", onScroll);
       stillMotion.removeEventListener("change", schedule);
       redrawRef.current = () => {};
     };
