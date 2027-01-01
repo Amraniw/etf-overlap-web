@@ -14,6 +14,16 @@ const MIN_REQUEST_SPACING_MS = 1200;
 // don't re-hit Alpha Vantage for a ticker already fetched recently.
 const CACHE_SECONDS = 60 * 60 * 24;
 
+// Shown to visitors as written, so they stay plain and say what to do next.
+const BUSY_MESSAGE =
+  "We're getting a lot of requests right now. Please try again in a minute.";
+const DAILY_LIMIT_MESSAGE =
+  "We've reached today's limit for looking up new funds. Please try again tomorrow.";
+const UNAVAILABLE_MESSAGE =
+  "We couldn't get the fund data just now. Please try again in a minute.";
+const noDataMessage = (ticker: string) =>
+  `We don't have data for ${ticker} right now. Check the spelling, or try another ETF.`;
+
 interface AlphaVantageHolding {
   symbol: string;
   description: string;
@@ -98,10 +108,11 @@ async function fetchEtfProfileFromAlphaVantage(
   const apiKey = process.env.ALPHA_VANTAGE_API_KEY;
 
   if (!apiKey) {
+    console.error("ALPHA_VANTAGE_API_KEY is not set.");
     throw new EtfApiError(
       "config_error",
       ticker,
-      "ALPHA_VANTAGE_API_KEY is not set."
+      "Comparisons aren't available right now. Please try again later."
     );
   }
 
@@ -117,7 +128,7 @@ async function fetchEtfProfileFromAlphaVantage(
     throw new EtfApiError(
       "upstream_error",
       ticker,
-      `Could not reach Alpha Vantage while fetching "${ticker}".`
+      UNAVAILABLE_MESSAGE
     );
   }
 
@@ -126,13 +137,13 @@ async function fetchEtfProfileFromAlphaVantage(
       throw new EtfApiError(
         "rate_limited",
         ticker,
-        `Alpha Vantage rate limit exceeded while fetching "${ticker}". Please wait and try again.`
+        BUSY_MESSAGE
       );
     }
     throw new EtfApiError(
       "upstream_error",
       ticker,
-      `Alpha Vantage request failed for "${ticker}" with status ${response.status}.`
+      UNAVAILABLE_MESSAGE
     );
   }
 
@@ -145,7 +156,14 @@ async function fetchEtfProfileFromAlphaVantage(
   // second" throttle comes back exactly this way.
   const throttleMessage = data.Note ?? data.Information;
   if (throttleMessage) {
-    throw new EtfApiError("rate_limited", ticker, throttleMessage);
+    // Never pass the provider's own text on: its daily-limit message
+    // contains our API key.
+    const isBurstLimit = /spreading out|per minute/i.test(throttleMessage);
+    throw new EtfApiError(
+      "rate_limited",
+      ticker,
+      isBurstLimit ? BUSY_MESSAGE : DAILY_LIMIT_MESSAGE
+    );
   }
 
   // "Error Message" means Alpha Vantage rejected the request itself, most
@@ -154,7 +172,7 @@ async function fetchEtfProfileFromAlphaVantage(
     throw new EtfApiError(
       "invalid_ticker",
       ticker,
-      `Alpha Vantage rejected "${ticker}": ${data["Error Message"]}`
+      noDataMessage(ticker)
     );
   }
 
@@ -162,7 +180,7 @@ async function fetchEtfProfileFromAlphaVantage(
     throw new EtfApiError(
       "invalid_ticker",
       ticker,
-      `ETF data could not be found for "${ticker}". It may not be a valid ETF ticker.`
+      noDataMessage(ticker)
     );
   }
 

@@ -61,11 +61,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    console.error("Overlap request failed:", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to fetch ETF data.",
-      },
+      { error: "Something went wrong on our side. Please try again in a minute." },
       { status: 500 }
     );
   }
