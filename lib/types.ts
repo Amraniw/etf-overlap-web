@@ -8,6 +8,7 @@ export interface Holding {
   symbol: string;
   description: string;
   weight: number;
+  sector: string;
 }
 
 export type SectorAllocation = Record<string, number>;
@@ -37,6 +38,14 @@ export interface SharedHolding {
   sharedWeight: number;
 }
 
+export interface SectorHolding {
+  id: string;
+  symbol: string;
+  description: string;
+  weightA: number;
+  weightB: number;
+}
+
 export interface SectorComparisonRow {
   sector: string;
   weightA: number;
@@ -44,6 +53,8 @@ export interface SectorComparisonRow {
   // abs(weightA - weightB) - always non-negative; magnitude of divergence,
   // not direction. Matches the Python CLI's abs() calculation.
   difference: number;
+  // The biggest holdings in this group across both funds.
+  largest: SectorHolding[];
 }
 
 export type InsightSeverity = "info" | "warning";

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { UNCLASSIFIED } from "./analysis";
+import { normalizeTicker, tickerProblem } from "./ticker";
 import type { EtfProfile, Holding, SectorAllocation } from "./types";
 
 // Fund holdings come from N-PORT reports that funds file with the SEC. They are
@@ -77,11 +78,6 @@ const isIndex = (value: unknown): value is FundIndex =>
 const isSecurityTable = (value: unknown): value is SecurityTable =>
   isRecord(value) && Array.isArray(value.industries) && isRecord(value.table);
 
-// BRK.B, BRK/B and brk-b are all written BRK-B in SEC lists.
-export function normalizeTicker(value: string): string {
-  return value.trim().toUpperCase().replace(/[./]/g, "-");
-}
-
 const UNAVAILABLE_MESSAGES: Record<UnavailableReason, (ticker: string) => string> = {
   small: (ticker) =>
     `${ticker} is a small fund, and we only cover ETFs with at least $100 million in assets.`,
@@ -121,8 +117,8 @@ export function buildProfile(raw: unknown, securities: SecurityTable): EtfProfil
     if (!Array.isArray(row) || typeof row[0] !== "string" || !Number.isFinite(row[1])) return null;
     const [id, weight] = row as [string, number];
     const [name, ticker, industry] = securities.table[id] ?? [id, "", -1];
-    holdings.push({ id, symbol: ticker, description: name, weight });
     const sector = securities.industries[industry] ?? UNCLASSIFIED;
+    holdings.push({ id, symbol: ticker, description: name, weight, sector });
     sectors[sector] = (sectors[sector] ?? 0) + weight;
   }
 
@@ -141,9 +137,8 @@ export function buildProfile(raw: unknown, securities: SecurityTable): EtfProfil
 export async function getEtfProfile(input: string): Promise<EtfProfile> {
   const ticker = normalizeTicker(input);
   // Also keeps anything that isn't a ticker out of the file path below.
-  if (!/^[A-Z0-9][A-Z0-9-]{0,9}$/.test(ticker)) {
-    throw new FundError("invalid_ticker", ticker, "Enter two ETF tickers, such as SPY and VUG.");
-  }
+  const problem = tickerProblem(input);
+  if (problem) throw new FundError("invalid_ticker", ticker, problem);
 
   const index = await readOnce("index.json", isIndex);
 
@@ -169,7 +164,7 @@ export async function getEtfProfile(input: string): Promise<EtfProfile> {
     throw new FundError(
       "unknown_ticker",
       ticker,
-      `We couldn't find a US-listed ETF with the ticker ${ticker}.`
+      `We couldn't find ${ticker}. We only cover ETFs listed in the US, so funds from Canada and other countries aren't included.`
     );
   }
 

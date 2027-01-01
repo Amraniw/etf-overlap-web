@@ -3,6 +3,7 @@ import {
   Holding,
   Insight,
   SectorComparisonRow,
+  SectorHolding,
   SharedHolding,
 } from "./types";
 
@@ -42,6 +43,23 @@ export function calculateWeightedOverlap(sharedHoldings: SharedHolding[]): numbe
   return sharedHoldings.reduce((total, holding) => total + holding.sharedWeight, 0);
 }
 
+const LARGEST_SHOWN = 5;
+
+function largestIn(sector: string, etfA: EtfProfile, etfB: EtfProfile): SectorHolding[] {
+  const found = new Map<string, SectorHolding>();
+  for (const [etf, side] of [[etfA, "weightA"], [etfB, "weightB"]] as const) {
+    for (const { id, symbol, description, weight, sector: group } of etf.holdings) {
+      if (group !== sector) continue;
+      const entry = found.get(id) ?? { id, symbol, description, weightA: 0, weightB: 0 };
+      entry[side] = weight;
+      found.set(id, entry);
+    }
+  }
+  return [...found.values()]
+    .sort((x, y) => Math.max(y.weightA, y.weightB) - Math.max(x.weightA, x.weightB))
+    .slice(0, LARGEST_SHOWN);
+}
+
 export function compareSectors(
   etfA: EtfProfile,
   etfB: EtfProfile
@@ -59,6 +77,7 @@ export function compareSectors(
       weightA,
       weightB,
       difference: Math.abs(weightA - weightB),
+      largest: largestIn(sector, etfA, etfB),
     });
   }
 

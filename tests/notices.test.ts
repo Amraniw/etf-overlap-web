@@ -9,7 +9,7 @@ const fund = (ticker: string, weight: number, date = "2026-09-30", inFunds = 0):
   source: "",
   total: 100,
   inFunds,
-  holdings: [{ id: "US1", symbol: "ONE", description: "One", weight }],
+  holdings: [{ id: "US1", symbol: "ONE", description: "One", weight, sector: "Energy" }],
   sectors: {},
 });
 const now = Date.parse("2027-01-01");

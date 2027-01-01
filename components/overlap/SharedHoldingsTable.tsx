@@ -42,19 +42,19 @@ export default function SharedHoldingsTable({
         </p>
       ) : (
         <div className="mt-8 overflow-x-auto" tabIndex={0} role="group" aria-label="Top shared holdings">
-          <table className="w-full border-collapse text-sm sm:text-base">
+          <table className="w-full border-collapse text-[0.8125rem] tabular-nums min-[25rem]:text-sm sm:text-base">
             <thead>
-              <tr className="text-left text-sm text-muted">
-                <th scope="col" className="pb-3 pr-3 font-medium">
+              <tr className="text-left text-[0.8125rem] text-muted min-[25rem]:text-sm">
+                <th scope="col" className="pb-3 pr-2 min-[25rem]:pr-3 font-medium">
                   Holding
                 </th>
-                <th scope="col" className="px-2 pb-3 text-right font-medium sm:px-4">
+                <th scope="col" className="px-1 pb-3 text-right min-[25rem]:px-2 font-medium sm:px-4">
                   {tickerA}
                 </th>
-                <th scope="col" className="px-2 pb-3 text-right font-medium sm:px-4">
+                <th scope="col" className="px-1 pb-3 text-right min-[25rem]:px-2 font-medium sm:px-4">
                   {tickerB}
                 </th>
-                <th scope="col" className="pb-3 pl-2 text-right font-medium sm:pl-8 md:w-[40%] md:text-left">
+                <th scope="col" className="pb-3 pl-1 min-[25rem]:pl-2 text-right font-medium sm:pl-8 md:w-[40%] md:text-left">
                   Shared
                 </th>
               </tr>
@@ -68,27 +68,27 @@ export default function SharedHoldingsTable({
 
                 return (
                   <tr key={holding.id} className="border-t border-line transition-colors duration-150 hover:bg-ground">
-                    <td className="py-4 pr-3">
+                    <td className="py-4 pr-2 min-[25rem]:pr-3">
                       {holding.symbol ? (
                         <>
                           <span className="block font-semibold">{holding.symbol}</span>
-                          <span className="mt-0.5 block max-w-[7rem] truncate text-sm text-muted sm:max-w-[16rem]">
+                          <span className="mt-0.5 block max-w-[5.5rem] min-[25rem]:max-w-[7rem] truncate text-sm text-muted sm:max-w-[16rem]">
                             {holding.description}
                           </span>
                         </>
                       ) : (
-                        <span className="block max-w-[7rem] font-semibold sm:max-w-[16rem]">
+                        <span className="block max-w-[5.5rem] min-[25rem]:max-w-[7rem] font-semibold sm:max-w-[16rem]">
                           {holding.description}
                         </span>
                       )}
                     </td>
-                    <td className="px-2 py-4 text-right text-muted sm:px-4">
+                    <td className="px-1 py-4 text-right min-[25rem]:px-2 text-muted sm:px-4">
                       {holding.weightA.toFixed(2)}%
                     </td>
-                    <td className="px-2 py-4 text-right text-muted sm:px-4">
+                    <td className="px-1 py-4 text-right min-[25rem]:px-2 text-muted sm:px-4">
                       {holding.weightB.toFixed(2)}%
                     </td>
-                    <td className="py-4 pl-2 sm:pl-8">
+                    <td className="py-4 pl-1 min-[25rem]:pl-2 sm:pl-8">
                       <div className="flex items-center justify-end gap-4">
                         <div className="hidden h-2.5 flex-1 md:block" aria-hidden="true">
                           <div className="h-full rounded-full bg-shared" style={{ width: `${barWidth}%` }} />

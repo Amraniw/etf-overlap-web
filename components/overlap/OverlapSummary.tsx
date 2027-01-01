@@ -1,5 +1,5 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { useEffect } from "react";
+import { useEffect, type Ref } from "react";
 
 interface OverlapSummaryProps {
   tickerA: string;
@@ -8,6 +8,8 @@ interface OverlapSummaryProps {
   sharedCount: number;
   // Says where the figures come from when they are not the visitor's own.
   note?: string;
+  // Receives focus when a new result arrives.
+  headingRef?: Ref<HTMLHeadingElement>;
 }
 
 type OverlapTone = "success" | "warning" | "danger";
@@ -36,6 +38,7 @@ export default function OverlapSummary({
   weightedOverlap,
   sharedCount,
   note,
+  headingRef,
 }: OverlapSummaryProps) {
   const percent = Math.min(100, Math.max(0, weightedOverlap));
   const { tone, label } = classifyOverlap(percent);
@@ -78,15 +81,22 @@ export default function OverlapSummary({
   return (
     <section aria-label={`${tickerA} and ${tickerB} overlap`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
-        <h2 className="type-title text-2xl sm:text-3xl">
+        <h2 ref={headingRef} tabIndex={-1} className="type-title text-2xl outline-none sm:text-3xl">
           {tickerA} and {tickerB}
         </h2>
         {note && <p className="text-sm text-muted sm:text-base">{note}</p>}
       </div>
 
-      <div className="mt-6 grid gap-x-16 gap-y-10 sm:mt-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-end">
-        <p className="text-[5.25rem] font-normal leading-[0.9] tracking-[-0.04em] sm:text-[8.5rem] lg:text-[10rem]">
-          <motion.span>{shownText}</motion.span>%
+      <div className="mt-6 grid gap-x-16 gap-y-10 sm:mt-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-end">
+        <p className="relative text-[5.25rem] font-normal leading-[0.9] tracking-[-0.04em] sm:text-[8.5rem] xl:text-[10rem]">
+          {/* Holds the final width, so nothing moves while the number counts up. */}
+          <span className="invisible" aria-hidden="true">
+            {percent.toFixed(1)}%
+          </span>
+          <span className="absolute left-0 top-0 whitespace-nowrap" aria-hidden="true">
+            <motion.span>{shownText}</motion.span>%
+          </span>
+          <span className="sr-only">{percent.toFixed(1)}% overlap</span>
         </p>
         <div>
           <p className="type-title text-xl sm:text-2xl">{label}</p>

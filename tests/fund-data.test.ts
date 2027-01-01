@@ -57,15 +57,16 @@ describe("getEtfProfile", () => {
   });
 
   it.each([
-    ["ZZZZ", "unknown_ticker", /couldn't find a US-listed ETF/],
+    ["ZZZZ", "unknown_ticker", /only cover ETFs listed in the US/],
     ["ACME", "not_an_etf", /Acme Corp/],
     ["ABCDX", "not_an_etf", /mutual fund/],
     ["TINY", "not_covered", /\$100 million/],
     ["COIN", "not_covered", /gold, oil or crypto/],
     ["BOND", "not_covered", /bonds/],
     ["BAD", "bad_data", /damaged/],
-    ["../index", "invalid_ticker", /two ETF tickers/],
-    ["constructor", "invalid_ticker", /two ETF tickers/],
+    ["../index", "invalid_ticker", /isn't a ticker/],
+    ["XEQT.TO", "invalid_ticker", /trades in Canada/],
+    ["constructor", "invalid_ticker", /isn't a ticker/],
     ["TOSTRING", "unknown_ticker", /couldn't find/],
   ])("explains what is wrong with %s", async (ticker, kind, message) => {
     const { getEtfProfile } = await load();

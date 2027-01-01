@@ -3,6 +3,7 @@
 //   node scripts/sec/3-build-data.mjs
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { industryGroup } from "./industries.mjs";
+import { companyName, fundName } from "./names.mjs";
 import { companyList, isBondFund, isStockLike, loadSicCodes, resolveSecurities, savedFunds } from "./securities.mjs";
 
 const OUT = "data";
@@ -87,7 +88,7 @@ for (const fund of savedFunds()) {
     `${OUT}/funds/${file}`,
     JSON.stringify({
       ticker: fund.ticker,
-      name: fund.name,
+      name: fundName(fund.name),
       date: fund.date,
       filed: fund.filed,
       source: fund.source,
@@ -97,7 +98,7 @@ for (const fund of savedFunds()) {
       holdings,
     })
   );
-  funds[fund.ticker] = fund.name;
+  funds[fund.ticker] = fundName(fund.name);
 }
 for (const file of readdirSync(`${OUT}/funds`)) if (!written.has(file)) rmSync(`${OUT}/funds/${file}`);
 
@@ -105,14 +106,14 @@ const table = {};
 for (const isin of [...used].sort()) {
   const { name, ticker, cik } = securities.get(isin);
   const group = cik ? industryGroup(sic[cik]) : null;
-  table[isin] = [name, ticker ?? "", group ? industryIndex(group) : -1];
+  table[isin] = [companyName(name), ticker ?? "", group ? industryIndex(group) : -1];
 }
 writeFileSync(`${OUT}/securities.json`, JSON.stringify({ industries, table }));
 
 // Lets the site say "AAPL is a company" instead of a vague error.
 const companies = {};
 for (const { ticker, name } of companyList()) {
-  if (!funds[ticker] && !unavailable[ticker]) companies[ticker] = name;
+  if (!funds[ticker] && !unavailable[ticker]) companies[ticker] = companyName(name);
 }
 writeFileSync(`${OUT}/index.json`, JSON.stringify({ funds, unavailable, companies }));
 

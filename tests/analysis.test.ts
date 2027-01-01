@@ -10,7 +10,7 @@ function fund(ticker: string, holdings: Array<[string, number]>): EtfProfile {
     source: "",
     total: 100,
     inFunds: 0,
-    holdings: holdings.map(([id, weight]) => ({ id, symbol: id, description: id, weight })),
+    holdings: holdings.map(([id, weight]) => ({ id, symbol: id, description: id, weight, sector: "Energy" })),
     sectors: {},
   };
 }
@@ -69,8 +69,19 @@ describe("compareSectors", () => {
     const a = { ...fund("A", [["X", 1]]), sectors: { Energy: 5 } };
     const b = { ...fund("B", [["X", 1]]), sectors: { Finance: 3 } };
     expect(compareSectors(a, b)).toEqual([
-      { sector: "Energy", weightA: 5, weightB: 0, difference: 5 },
-      { sector: "Finance", weightA: 0, weightB: 3, difference: 3 },
+      { sector: "Energy", weightA: 5, weightB: 0, difference: 5, largest: [{ id: "X", symbol: "X", description: "X", weightA: 1, weightB: 1 }] },
+      { sector: "Finance", weightA: 0, weightB: 3, difference: 3, largest: [] },
+    ]);
+  });
+
+  it("lists the biggest holdings of both funds in an industry", () => {
+    const a = { ...fund("A", [["X", 4], ["Y", 1]]), sectors: { Energy: 5 } };
+    const b = { ...fund("B", [["X", 2], ["Z", 3]]), sectors: { Energy: 5 } };
+    const [row] = compareSectors(a, b);
+    expect(row.largest.map(({ id, weightA, weightB }) => [id, weightA, weightB])).toEqual([
+      ["X", 4, 2],
+      ["Z", 0, 3],
+      ["Y", 1, 0],
     ]);
   });
 });

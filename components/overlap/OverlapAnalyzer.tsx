@@ -1,20 +1,23 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { OverlapResult } from "@/lib/types";
 import DataNotes from "./DataNotes";
 import ExampleResult, { type ExampleData } from "./ExampleResult";
+import IndustryChart from "./IndustryChart";
 import InsightsList from "./InsightsList";
 import MeetingLight from "./MeetingLight";
 import OverlapSummary from "./OverlapSummary";
-import SectorComparisonChart from "./SectorComparisonChart";
-import SectorComparisonView from "./SectorComparisonView";
+import ResultSkeleton from "./ResultSkeleton";
 import SharedHoldingsTable from "./SharedHoldingsTable";
 import TickerForm from "./TickerForm";
 
 type Status = "idle" | "loading" | "success" | "error";
 
 const REQUEST_TIMEOUT_MS = 20_000;
+// Most answers arrive sooner than this. Showing placeholders for a moment would
+// only make the page flicker.
+const SHOW_PLACEHOLDERS_AFTER_MS = 300;
 
 interface ApiErrorBody {
   error?: string;
@@ -31,10 +34,25 @@ export default function OverlapAnalyzer({ children, example }: OverlapAnalyzerPr
   const [status, setStatus] = useState<Status>("idle");
   const [result, setResult] = useState<OverlapResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pair, setPair] = useState<[string, string] | null>(null);
+  const [isSlow, setIsSlow] = useState(false);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Bring a new result into view and move focus to it, so the answer is the
+  // next thing anyone sees, hears or tabs from.
+  useEffect(() => {
+    if (!result) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    headingRef.current?.focus({ preventScroll: true });
+    sheetRef.current?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth" });
+  }, [result]);
 
   async function handleSubmit(tickerA: string, tickerB: string) {
     setStatus("loading");
     setErrorMessage(null);
+    setPair([tickerA, tickerB]);
+    const slowTimer = setTimeout(() => setIsSlow(true), SHOW_PLACEHOLDERS_AFTER_MS);
 
     try {
       const response = await fetch("/api/overlap", {
@@ -66,6 +84,9 @@ export default function OverlapAnalyzer({ children, example }: OverlapAnalyzerPr
           ? "This is taking longer than it should. Please try again."
           : "Couldn't reach the server. Check your connection and try again."
       );
+    } finally {
+      clearTimeout(slowTimer);
+      setIsSlow(false);
     }
   }
 
@@ -95,27 +116,29 @@ export default function OverlapAnalyzer({ children, example }: OverlapAnalyzerPr
             Which two ETFs do you want to compare?
           </h2>
           <div className="mx-auto mt-10 max-w-[60rem] md:mt-12">
-            <TickerForm onSubmit={handleSubmit} isLoading={isLoading} />
-            {status === "error" && errorMessage && (
-              <p
-                role="alert"
-                className="mx-auto mt-4 w-fit max-w-2xl rounded-2xl bg-surface px-5 py-3 text-base font-medium text-danger"
-              >
-                {errorMessage}
-              </p>
-            )}
+            <TickerForm
+              onSubmit={handleSubmit}
+              isLoading={isLoading}
+              serverError={status === "error" ? errorMessage : null}
+            />
           </div>
         </section>
       </div>
 
+      <p role="status" className="sr-only">
+        {isLoading && pair ? `Comparing ${pair[0]} and ${pair[1]}` : ""}
+      </p>
       <div className="relative mx-auto -mt-28 w-full max-w-[84rem] px-3 sm:px-10">
         <div
+          ref={sheetRef}
           aria-busy={isLoading}
-          className={`flex flex-col gap-16 rounded-[1.75rem] bg-surface px-5 py-8 shadow-sheet transition-opacity duration-300 sm:gap-24 sm:p-12 lg:p-16 ${
-            isLoading ? "[&>*]:opacity-40" : ""
+          className={`flex scroll-mt-4 sm:scroll-mt-8 flex-col gap-16 rounded-[1.75rem] bg-surface px-5 py-8 shadow-sheet transition-opacity duration-300 sm:gap-24 sm:p-12 lg:p-16 ${
+            isLoading && !isSlow ? "[&>*]:opacity-40" : ""
           }`}
         >
-          {result && status !== "error" ? (
+          {isSlow && pair ? (
+            <ResultSkeleton tickerA={pair[0]} tickerB={pair[1]} />
+          ) : result && status !== "error" ? (
             <>
               <OverlapSummary
                 key={`${result.tickerA}-${result.tickerB}`}
@@ -123,6 +146,7 @@ export default function OverlapAnalyzer({ children, example }: OverlapAnalyzerPr
                 tickerB={result.tickerB}
                 weightedOverlap={result.weightedOverlap}
                 sharedCount={result.sharedHoldings.length}
+                headingRef={headingRef}
               />
               <DataNotes funds={result.funds} notices={result.notices} />
               <SharedHoldingsTable
@@ -131,12 +155,8 @@ export default function OverlapAnalyzer({ children, example }: OverlapAnalyzerPr
                 holdings={result.sharedHoldings}
                 total={result.sharedHoldings.length}
               />
-              <SectorComparisonChart
-                tickerA={result.tickerA}
-                tickerB={result.tickerB}
-                sectors={result.sectorComparison}
-              />
-              <SectorComparisonView
+              <IndustryChart
+                key={`industries-${result.tickerA}-${result.tickerB}`}
                 tickerA={result.tickerA}
                 tickerB={result.tickerB}
                 sectors={result.sectorComparison}

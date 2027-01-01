@@ -132,13 +132,16 @@ Controls are fully rounded. Large surfaces use generous corners (1.75rem). Chart
 One white pill with two fields and a primary button; on phones the fields sit side by side above a full-width button. The active field tints pale blue and the whole form gains a ring. Errors appear below it in Alert on white.
 
 ### Buttons
-Ink on light surfaces, white on the night field. Hover lightens ink to #1c2f66. The busy state shows a spinner and "Analyzing…".
+Ink on light surfaces, white on the night field. Hover lightens ink to #1c2f66. The busy state shows a spinner and "Comparing…".
 
 ### Example pairs
-Small translucent night pills below the form; hover makes them solid.
+Small translucent night pills below the form; hover makes them solid. Choosing one runs the comparison.
 
 ### Result sheet
-Score, verdict and overlap bar first, then shared holdings, sectors and insights. It shows a dated, labelled example until a visitor runs a comparison, and fades while one is running.
+Score, verdict and overlap bar first, then shared holdings, industry mix and insights. It shows a dated, labelled example until a visitor runs a comparison. While one runs it fades, and after 0.3 seconds quiet placeholders take its place. A new result scrolls into view and its heading takes focus.
+
+### Industry chart
+One row per industry, with a thin cobalt bar above a thin plum bar on a shared scale and both percentages in ink. Each row is a button. The chosen row is tinted pale; its largest holdings appear in a pale panel beside the chart, or directly under the row below 1024px. Pointing previews, clicking or tapping keeps. Two pills order the rows by size or by gap.
 
 ### Meeting Light (signature)
 A canvas behind the opening screen and the form. On arrival the discs slide in from the sides and only their upper edges show, like two horizons. Scrolling pulls back until both whole discs frame the form. They draw together while comparing and settle at the measured overlap. A pause button stops the motion. Without WebGL a static gradient stands in; with reduced motion it holds still.
