@@ -13,8 +13,8 @@ describe("tickerProblem", () => {
   it.each([
     ["VUSA.L", /outside the US/],
     ["", /both boxes/],
-    ["S&P 500", /isn't a ticker/],
-    ["vanguard total", /isn't a ticker/],
+    ["S&P 500", /Choose a fund from the list/],
+    ["vanguard total", /Choose a fund from the list/],
   ])("explains %j", (value, message) => {
     expect(tickerProblem(value)).toMatch(message);
   });

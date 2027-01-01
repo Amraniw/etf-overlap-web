@@ -64,9 +64,9 @@ describe("getEtfProfile", () => {
     ["COIN", "not_covered", /gold, oil or crypto/],
     ["BOND", "not_covered", /bonds/],
     ["BAD", "bad_data", /damaged/],
-    ["../index", "invalid_ticker", /isn't a ticker/],
+    ["../index", "invalid_ticker", /Choose a fund from the list/],
     ["XEQT.TO", "invalid_ticker", /trades in Canada/],
-    ["constructor", "invalid_ticker", /isn't a ticker/],
+    ["constructor", "invalid_ticker", /Choose a fund from the list/],
     ["TOSTRING", "unknown_ticker", /couldn't find/],
   ])("explains what is wrong with %s", async (ticker, kind, message) => {
     const { getEtfProfile } = await load();

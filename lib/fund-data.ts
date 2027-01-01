@@ -134,6 +134,11 @@ export function buildProfile(raw: unknown, securities: SecurityTable): EtfProfil
   };
 }
 
+// Every fund we can compare, largest first.
+export async function listFunds(): Promise<Array<[ticker: string, name: string]>> {
+  return Object.entries((await readOnce("index.json", isIndex)).funds);
+}
+
 export async function getEtfProfile(input: string): Promise<EtfProfile> {
   const ticker = normalizeTicker(input);
   // Also keeps anything that isn't a ticker out of the file path below.
@@ -154,7 +159,7 @@ export async function getEtfProfile(input: string): Promise<EtfProfile> {
         `${ticker} is the ticker for ${index.companies[ticker]}, which isn't an ETF we can compare.`
       );
     }
-    if (/^[A-Z]{4}X$/.test(ticker)) {
+    if (/^[A-Z]{4,5}X$/.test(ticker)) {
       throw new FundError(
         "not_an_etf",
         ticker,

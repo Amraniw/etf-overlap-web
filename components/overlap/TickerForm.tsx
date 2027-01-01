@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { normalizeTicker, tickerProblem } from "@/lib/ticker";
+import FundField from "./FundField";
 
 interface TickerFormProps {
   onSubmit: (tickerA: string, tickerB: string) => void;
@@ -39,8 +40,6 @@ export default function TickerForm({
 
   const message = error?.message ?? serverError;
 
-  const idA = useId();
-  const idB = useId();
   const errorId = useId();
   const inputA = useRef<HTMLInputElement>(null);
   const inputB = useRef<HTMLInputElement>(null);
@@ -85,58 +84,33 @@ export default function TickerForm({
   }
 
   // Nothing is truly disabled while comparing: that would drop keyboard focus.
-  const describedBy = (field: "a" | "b") => (error?.fields.includes(field) ? errorId : undefined);
-
   return (
-    <form onSubmit={handleSubmit} className="w-full">
+    <form onSubmit={handleSubmit} className="w-full scroll-mt-4">
       <div
         id="ticker-fields"
-        className="grid grid-cols-2 rounded-[1.75rem] bg-surface text-ink shadow-form has-[input:focus]:ring-2 has-[input:focus]:ring-[#8ea6f2] md:grid-cols-[1fr_1fr_auto] md:rounded-full"
+        className="relative grid grid-cols-2 rounded-[1.75rem] bg-surface text-ink shadow-form has-[input:focus]:ring-2 has-[input:focus]:ring-[#8ea6f2] md:grid-cols-[1fr_1fr_auto] md:rounded-full"
       >
-        <label
-          htmlFor={idA}
-          className="rounded-tl-[1.75rem] md:rounded-l-full block cursor-text px-5 py-4 transition-colors duration-200 focus-within:bg-[#e9eefb] md:px-10 md:py-5"
-        >
-          <span className="block text-sm text-muted md:text-[0.9375rem]">First ETF</span>
-          <input
-            ref={inputA}
-            id={idA}
-            type="text"
-            inputMode="text"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder="e.g. SPY"
-            value={tickerA}
-            onChange={(event) => setTickerA(event.target.value)}
-            readOnly={isLoading}
-            aria-invalid={error?.fields.includes("a") || undefined}
-            aria-describedby={describedBy("a")}
-            className="mt-0.5 w-full bg-transparent text-2xl font-medium uppercase tracking-tight text-ink outline-none placeholder:font-normal placeholder:normal-case placeholder:text-[#6b7590] read-only:cursor-progress md:text-[2rem]"
-          />
-        </label>
-        <label
-          htmlFor={idB}
-          className="rounded-tr-[1.75rem] border-l border-line md:rounded-none block cursor-text px-5 py-4 transition-colors duration-200 focus-within:bg-[#e9eefb] md:px-10 md:py-5"
-        >
-          <span className="block text-sm text-muted md:text-[0.9375rem]">Second ETF</span>
-          <input
-            ref={inputB}
-            id={idB}
-            type="text"
-            inputMode="text"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder="e.g. VUG"
-            value={tickerB}
-            onChange={(event) => setTickerB(event.target.value)}
-            readOnly={isLoading}
-            aria-invalid={error?.fields.includes("b") || undefined}
-            aria-describedby={describedBy("b")}
-            className="mt-0.5 w-full bg-transparent text-2xl font-medium uppercase tracking-tight text-ink outline-none placeholder:font-normal placeholder:normal-case placeholder:text-[#6b7590] read-only:cursor-progress md:text-[2rem]"
-          />
-        </label>
+        <FundField
+          label="First ETF"
+          value={tickerA}
+          onChange={setTickerA}
+          inputRef={inputA}
+          readOnly={isLoading}
+          invalid={error?.fields.includes("a") ?? false}
+          errorId={errorId}
+          className="rounded-tl-[1.75rem] md:rounded-l-full"
+        />
+        <FundField
+          label="Second ETF"
+          value={tickerB}
+          onChange={setTickerB}
+          inputRef={inputB}
+          readOnly={isLoading}
+          invalid={error?.fields.includes("b") ?? false}
+          errorId={errorId}
+          className="rounded-tr-[1.75rem] border-l border-line md:rounded-none"
+          listClassName="md:left-auto"
+        />
         <div className="col-span-2 border-t border-line p-2.5 md:col-span-1 md:border-t-0 md:p-3">
           <button
             type="submit"

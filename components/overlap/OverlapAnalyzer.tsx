@@ -143,8 +143,8 @@ export default function OverlapAnalyzer({
   const Heading = hasOpening ? "h2" : "h1";
 
   return (
-    <>
-      <div className="on-night relative isolate text-white">
+    <div className="isolate">
+      <div className="on-night relative text-white">
         <MeetingLight meet={meet} anchor="#ticker-fields" heading="#compare-title" startFramed={!hasOpening} />
         {children}
         <section
@@ -164,7 +164,7 @@ export default function OverlapAnalyzer({
               ? `How much do ${result.tickerA} and ${result.tickerB} overlap?`
               : "Which two ETFs do you want to compare?"}
           </Heading>
-          <div className="mx-auto mt-10 max-w-[60rem] md:mt-12">
+          <div className="relative z-20 mx-auto mt-10 w-full max-w-[60rem] md:mt-12">
             <TickerForm
               onSubmit={handleSubmit}
               pair={pair}
@@ -178,7 +178,7 @@ export default function OverlapAnalyzer({
       <p role="status" className="sr-only">
         {loadingPair ? `Comparing ${loadingPair[0]} and ${loadingPair[1]}` : ""}
       </p>
-      <div className="relative mx-auto -mt-28 w-full max-w-[84rem] px-3 sm:px-10">
+      <div className="relative z-10 mx-auto -mt-28 w-full max-w-[84rem] px-3 sm:px-10">
         <div
           ref={sheetRef}
           aria-busy={isLoading}
@@ -219,6 +219,6 @@ export default function OverlapAnalyzer({
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }

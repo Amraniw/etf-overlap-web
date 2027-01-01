@@ -16,7 +16,7 @@ mkdirSync(`${OUT}/funds`, { recursive: true });
 // Weights keep six decimals of a percent: $10 of a $1B fund.
 const round = (value) => Number(value.toFixed(6));
 
-const funds = {};
+const sizes = [];
 const unavailable = {};
 const industries = [];
 const industryIndex = (name) => {
@@ -27,6 +27,9 @@ const used = new Set();
 const written = new Set();
 
 for (const fund of savedFunds()) {
+  // US ETFs have at most four letters. Longer codes are accounts sold through
+  // insurers and retirement plans, such as QCSTIX.
+  if (fund.ticker.length > 4) continue;
   if (fund.status === "small") {
     unavailable[fund.ticker] = "small";
     continue;
@@ -98,7 +101,7 @@ for (const fund of savedFunds()) {
       holdings,
     })
   );
-  funds[fund.ticker] = fundName(fund.name);
+  sizes.push([fund.ticker, fundName(fund.name), fund.netAssets]);
 }
 for (const file of readdirSync(`${OUT}/funds`)) if (!written.has(file)) rmSync(`${OUT}/funds/${file}`);
 
@@ -109,6 +112,11 @@ for (const isin of [...used].sort()) {
   table[isin] = [companyName(name), ticker ?? "", group ? industryIndex(group) : -1];
 }
 writeFileSync(`${OUT}/securities.json`, JSON.stringify({ industries, table }));
+
+// Largest first, so a search offers the funds most people mean.
+const funds = Object.fromEntries(
+  sizes.sort((a, b) => b[2] - a[2]).map(([ticker, name]) => [ticker, name])
+);
 
 // Lets the site say "AAPL is a company" instead of a vague error.
 const companies = {};

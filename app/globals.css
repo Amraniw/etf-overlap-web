@@ -48,6 +48,7 @@
 
   --shadow-form: var(--lift-form);
   --shadow-sheet: var(--lift-sheet);
+  --shadow-list: 0 16px 32px -12px rgb(3 7 22 / 0.45);
 
   --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 }

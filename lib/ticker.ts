@@ -25,7 +25,7 @@ export function tickerProblem(value: string): string | null {
     return `${ticker} trades outside the US, and we only cover ETFs listed in the US so far.`;
   }
   if (!/^[A-Z0-9][A-Z0-9-]{0,9}$/.test(normalizeTicker(ticker))) {
-    return `${ticker.slice(0, 20)} isn't a ticker. Enter the short code for the fund, such as SPY.`;
+    return `We couldn't find “${value.trim().slice(0, 40)}”. Choose a fund from the list, or enter its ticker, such as SPY.`;
   }
   return null;
 }
