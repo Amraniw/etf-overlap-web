@@ -38,6 +38,13 @@ export interface SharedHolding {
   sharedWeight: number;
 }
 
+// What one fund holds that the other doesn't.
+export interface UniqueHoldings {
+  count: number;
+  weight: number;
+  largest: Array<Pick<Holding, "id" | "symbol" | "description" | "weight">>;
+}
+
 export interface SectorHolding {
   id: string;
   symbol: string;
@@ -76,6 +83,8 @@ export interface OverlapResult {
   tickerB: string;
   weightedOverlap: number;
   sharedHoldings: SharedHolding[];
+  // For the first fund, then the second.
+  unique: [UniqueHoldings, UniqueHoldings];
   sectorComparison: SectorComparisonRow[];
   insights: Insight[];
   funds: [FundSource, FundSource];

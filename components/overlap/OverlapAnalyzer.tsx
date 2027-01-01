@@ -14,6 +14,7 @@ import OverlapSummary from "./OverlapSummary";
 import ResultSkeleton from "./ResultSkeleton";
 import SharedHoldingsTable from "./SharedHoldingsTable";
 import TickerForm from "./TickerForm";
+import UniqueHoldings from "./UniqueHoldings";
 
 const REQUEST_TIMEOUT_MS = 20_000;
 // Most answers arrive sooner than this. Showing placeholders for a moment would
@@ -201,10 +202,15 @@ export default function OverlapAnalyzer({
               />
               <DataNotes funds={result.funds} notices={result.notices} />
               <SharedHoldingsTable
+                key={`shared-${pathname}`}
                 tickerA={result.tickerA}
                 tickerB={result.tickerB}
                 holdings={result.sharedHoldings}
                 total={result.sharedHoldings.length}
+              />
+              <UniqueHoldings
+                tickers={[result.tickerA, result.tickerB]}
+                unique={result.unique}
               />
               <IndustryChart
                 key={`industries-${result.tickerA}-${result.tickerB}`}

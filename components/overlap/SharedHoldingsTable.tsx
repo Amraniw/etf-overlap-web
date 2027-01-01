@@ -1,3 +1,6 @@
+"use client";
+
+import { useId, useMemo, useState } from "react";
 import type { SharedHolding } from "@/lib/types";
 
 interface SharedHoldingsTableProps {
@@ -8,7 +11,13 @@ interface SharedHoldingsTableProps {
   total: number;
 }
 
-const MAX_ROWS = 10;
+const FIRST_ROWS = 10;
+// Two world funds can share thousands of holdings, more than a phone can draw
+// at once.
+const MORE_ROWS = 1000;
+
+const count = (value: number) => value.toLocaleString("en-US");
+const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 export default function SharedHoldingsTable({
   tickerA,
@@ -16,11 +25,29 @@ export default function SharedHoldingsTable({
   holdings,
   total,
 }: SharedHoldingsTableProps) {
-  const topHoldings = [...holdings]
-    .sort((a, b) => b.sharedWeight - a.sharedWeight)
-    .slice(0, MAX_ROWS);
+  const searchId = useId();
+  const tableId = useId();
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(FIRST_ROWS);
 
-  const maxSharedWeight = topHoldings.reduce(
+  const sorted = useMemo(
+    () => [...holdings].sort((a, b) => b.sharedWeight - a.sharedWeight),
+    [holdings]
+  );
+  const wanted = plain(query);
+  const found = wanted
+    ? sorted.filter(
+        ({ symbol, description }) =>
+          ` ${plain(description)}`.includes(` ${wanted}`) || plain(symbol).startsWith(wanted)
+      )
+    : sorted;
+  const topHoldings = found.slice(0, limit);
+  const hidden = found.length - topHoldings.length;
+  // The example only comes with its first few rows.
+  const isComplete = holdings.length === total;
+  const canExplore = isComplete && total > FIRST_ROWS;
+
+  const maxSharedWeight = sorted.slice(0, 1).reduce(
     (max, holding) => Math.max(max, holding.sharedWeight),
     0
   );
@@ -28,20 +55,48 @@ export default function SharedHoldingsTable({
   return (
     <section>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <h2 className="type-title text-2xl sm:text-3xl">Top shared holdings</h2>
-        {topHoldings.length > 0 && (
-          <span className="text-base text-muted">
-            Showing {topHoldings.length} of {total}
-          </span>
+        <h2 className="type-title text-2xl sm:text-3xl">Shared holdings</h2>
+        {total > 0 && (
+          <p role="status" className="text-base text-muted">
+            {wanted
+              ? `${count(found.length)} of ${count(total)} match`
+              : `Showing ${count(topHoldings.length)} of ${count(total)}`}
+          </p>
         )}
       </div>
 
-      {topHoldings.length === 0 ? (
+      {canExplore && (
+        <div className="relative mt-6 max-w-[28rem]">
+          <label htmlFor={searchId} className="sr-only">
+            Search shared holdings
+          </label>
+          <svg viewBox="0 0 20 20" className="pointer-events-none absolute left-5 top-1/2 size-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+            <circle cx="8.5" cy="8.5" r="5.5" />
+            <path d="m13 13 4 4" />
+          </svg>
+          <input
+            id={searchId}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Find a company or ticker"
+            className="h-12 w-full rounded-full bg-ground pl-12 pr-5 text-base placeholder:text-muted"
+          />
+        </div>
+      )}
+
+      {total === 0 ? (
         <p className="mt-8 text-base text-muted">
           {tickerA} and {tickerB} have no overlapping holdings.
         </p>
+      ) : found.length === 0 ? (
+        <p className="mt-8 text-base text-muted">
+          {tickerA} and {tickerB} don&apos;t share a holding called “{query.trim()}”.
+        </p>
       ) : (
-        <div className="mt-8 overflow-x-auto" tabIndex={0} role="group" aria-label="Top shared holdings">
+        <div id={tableId} className="mt-8 overflow-x-auto" tabIndex={0} role="group" aria-label="Shared holdings">
           <table className="w-full border-collapse text-[0.8125rem] tabular-nums min-[25rem]:text-sm sm:text-base">
             <thead>
               <tr className="text-left text-[0.8125rem] text-muted min-[25rem]:text-sm">
@@ -104,6 +159,22 @@ export default function SharedHoldingsTable({
             </tbody>
           </table>
         </div>
+      )}
+
+      {canExplore && (hidden > 0 || limit > FIRST_ROWS) && (
+        <button
+          type="button"
+          aria-controls={tableId}
+          aria-expanded={limit > FIRST_ROWS}
+          onClick={() => setLimit(hidden > 0 ? (limit === FIRST_ROWS ? MORE_ROWS : limit + MORE_ROWS) : FIRST_ROWS)}
+          className="mt-6 cursor-pointer rounded-full bg-ground px-5 py-3 text-base font-medium transition-colors duration-200 hover:bg-line"
+        >
+          {hidden === 0
+            ? "Show fewer"
+            : hidden + topHoldings.length <= MORE_ROWS
+              ? `Show all ${count(found.length)}`
+              : `Show ${count(Math.min(MORE_ROWS, hidden))} more`}
+        </button>
       )}
     </section>
   );

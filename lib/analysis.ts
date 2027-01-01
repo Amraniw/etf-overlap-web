@@ -5,6 +5,7 @@ import {
   SectorComparisonRow,
   SectorHolding,
   SharedHolding,
+  UniqueHoldings,
 } from "./types";
 
 // Companies the SEC has no industry code for, mostly ones listed outside the US.
@@ -41,6 +42,22 @@ export function findSharedHoldings(
 
 export function calculateWeightedOverlap(sharedHoldings: SharedHolding[]): number {
   return sharedHoldings.reduce((total, holding) => total + holding.sharedWeight, 0);
+}
+
+const UNIQUE_SHOWN = 8;
+
+// What `etf` holds that `other` doesn't.
+export function findUniqueHoldings(etf: EtfProfile, other: EtfProfile): UniqueHoldings {
+  const held = new Set(other.holdings.filter(({ weight }) => weight >= 0).map(({ id }) => id));
+  const unique = etf.holdings.filter(({ id, weight }) => weight > 0 && !held.has(id));
+  return {
+    count: unique.length,
+    weight: unique.reduce((total, { weight }) => total + weight, 0),
+    largest: unique
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, UNIQUE_SHOWN)
+      .map(({ id, symbol, description, weight }) => ({ id, symbol, description, weight })),
+  };
 }
 
 const LARGEST_SHOWN = 5;

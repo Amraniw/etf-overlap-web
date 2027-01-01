@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateWeightedOverlap, compareSectors, findSharedHoldings } from "@/lib/analysis";
+import { calculateWeightedOverlap, compareSectors, findSharedHoldings, findUniqueHoldings } from "@/lib/analysis";
 import type { EtfProfile } from "@/lib/types";
 
 function fund(ticker: string, holdings: Array<[string, number]>): EtfProfile {
@@ -61,6 +61,17 @@ describe("overlap score", () => {
     const complete = fund("A", [["X", 50], ["Y", 50]]);
     const incomplete = fund("B", [["X", 50]]);
     expect(score(complete, incomplete)).toBe(50);
+  });
+});
+
+describe("findUniqueHoldings", () => {
+  it("lists what the other fund doesn't hold, largest first", () => {
+    const a = fund("A", [["X", 50], ["Y", 10], ["Z", 30], ["W", -5]]);
+    const b = fund("B", [["X", 1]]);
+    const unique = findUniqueHoldings(a, b);
+    expect(unique).toMatchObject({ count: 2, weight: 40 });
+    expect(unique.largest.map(({ id }) => id)).toEqual(["Z", "Y"]);
+    expect(findUniqueHoldings(b, a)).toEqual({ count: 0, weight: 0, largest: [] });
   });
 });
 
