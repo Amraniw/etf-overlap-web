@@ -69,7 +69,9 @@ Built with Next.js, React, TypeScript and Tailwind CSS, and hosted on Vercel. Th
 - **The data is refreshed by hand**, so it only gets newer when someone runs the refresh below.
 - The request limit is counted separately on each server, so it is a brake on abuse rather than an exact limit.
 
-## Setup
+## Running it locally (for developers)
+
+You don't need any of this to use the site. Just open the [live link](https://etf-overlap-web.vercel.app).
 
 Needs Node.js 22 or newer. No keys or accounts.
 
