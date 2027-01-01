@@ -10,15 +10,20 @@ export function findSharedHoldings(
   etfA: EtfProfile,
   etfB: EtfProfile
 ): SharedHolding[] {
-  const holdingsB = new Map<string, Holding>(
-    etfB.holdings.map((holding) => [holding.symbol, holding])
-  );
+  const holdingsB = new Map<string, Holding>();
+  for (const holding of etfB.holdings) {
+    if (holding.symbol !== null) holdingsB.set(holding.symbol, holding);
+  }
 
   const shared: SharedHolding[] = [];
 
   for (const holdingA of etfA.holdings) {
+    // Without a ticker there is nothing to show two positions are the same.
+    if (holdingA.symbol === null) continue;
     const holdingB = holdingsB.get(holdingA.symbol);
     if (!holdingB) continue;
+    // A negative weight is a short or a cash adjustment, not shared ownership.
+    if (holdingA.weight < 0 || holdingB.weight < 0) continue;
 
     shared.push({
       symbol: holdingA.symbol,

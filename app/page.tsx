@@ -60,7 +60,7 @@ export default function Home() {
           <div>
             <table className="w-full border-collapse text-left text-base sm:text-lg">
               <caption className="pb-5 text-left text-base text-muted">
-                SPY and VUG, using fund data from December 31, 2026
+                SPY and VUG, using fund data retrieved on December 31, 2026
               </caption>
               <thead className="text-sm text-muted sm:text-base">
                 <tr>
@@ -81,7 +81,7 @@ export default function Home() {
                 ))}
                 <tr className="border-t border-line">
                   <th scope="row" colSpan={3} className="py-5 font-semibold">
-                    112 more shared companies
+                    110 more shared holdings
                   </th>
                   <td className="py-5 text-right font-semibold">36.98%</td>
                 </tr>

@@ -2,7 +2,9 @@
 // e.g. 7.2 means the position/sector is 7.2% of the fund.
 
 export interface Holding {
-  symbol: string;
+  // null when the source gives no ticker: cash, swaps, unidentified companies.
+  // These count towards the fund but can never be matched with another fund.
+  symbol: string | null;
   description: string;
   weight: number;
 }

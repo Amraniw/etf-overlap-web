@@ -44,3 +44,5 @@ next-env.d.ts
 /.claude/
 /.codex/
 /.impeccable/
+# raw provider responses (not ours to redistribute)
+/fixtures/raw/

@@ -3,7 +3,8 @@ import OverlapSummary from "./OverlapSummary";
 import SharedHoldingsTable from "./SharedHoldingsTable";
 
 // A real comparison captured from the app, shown until the visitor runs their
-// own. It is dated on the page because fund holdings change.
+// own. The date is when we retrieved it: Alpha Vantage
+// does not say which day the holdings themselves are from.
 const TOP_HOLDINGS: SharedHolding[] = [
   { symbol: "AAPL", description: "APPLE INC", weightA: 7.83, weightB: 14.76, sharedWeight: 7.83 },
   { symbol: "NVDA", description: "NVIDIA CORP", weightA: 5.37, weightB: 9.95, sharedWeight: 5.37 },
@@ -18,10 +19,10 @@ export default function ExampleResult() {
         tickerA="SPY"
         tickerB="VUG"
         weightedOverlap={55.5}
-        sharedCount={115}
-        note="Example, using fund data from December 31, 2026"
+        sharedCount={113}
+        note="Example, using fund data retrieved on December 31, 2026"
       />
-      <SharedHoldingsTable tickerA="SPY" tickerB="VUG" holdings={TOP_HOLDINGS} total={115} />
+      <SharedHoldingsTable tickerA="SPY" tickerB="VUG" holdings={TOP_HOLDINGS} total={113} />
     </>
   );
 }

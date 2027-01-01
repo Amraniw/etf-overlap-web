@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
-import type { EtfProfile, Holding, SectorAllocation } from "./types";
+import { parseEtfProfile, type RawEtfProfile } from "./parse";
+import type { EtfProfile } from "./types";
 
 const ALPHA_VANTAGE_URL = "https://www.alphavantage.co/query";
 
@@ -22,22 +23,9 @@ const DAILY_LIMIT_MESSAGE =
 const UNAVAILABLE_MESSAGE =
   "We couldn't get the fund data just now. Please try again in a minute.";
 const noDataMessage = (ticker: string) =>
-  `We don't have data for ${ticker} right now. Check the spelling, or try another ETF.`;
+  `Our data provider doesn't have holdings for ${ticker}. Some ETFs aren't covered, so try another one.`;
 
-interface AlphaVantageHolding {
-  symbol: string;
-  description: string;
-  weight: string;
-}
-
-interface AlphaVantageSector {
-  sector: string;
-  weight: string;
-}
-
-interface AlphaVantageEtfProfileResponse {
-  holdings?: AlphaVantageHolding[];
-  sectors?: AlphaVantageSector[];
+interface AlphaVantageEtfProfileResponse extends RawEtfProfile {
   // Alpha Vantage doesn't use HTTP error codes for API-level problems - a
   // rate-limited or malformed request still comes back as 200 OK, with one
   // of these fields instead of holdings/sectors.
@@ -94,12 +82,6 @@ function throttled<T>(fn: () => Promise<T>): Promise<T> {
   );
 
   return result;
-}
-
-// Alpha Vantage returns weights as fractions (e.g. "0.072"); the rest of
-// this app works in percentage points (7.2), matching the Python CLI.
-function toPercentagePoints(rawWeight: string): number {
-  return Math.round(parseFloat(rawWeight) * 100 * 100) / 100;
 }
 
 async function fetchEtfProfileFromAlphaVantage(
@@ -166,36 +148,15 @@ async function fetchEtfProfileFromAlphaVantage(
     );
   }
 
-  // "Error Message" means Alpha Vantage rejected the request itself, most
-  // likely because the symbol isn't a recognized ticker.
-  if (data["Error Message"]) {
-    throw new EtfApiError(
-      "invalid_ticker",
-      ticker,
-      noDataMessage(ticker)
-    );
+  // "Error Message" means Alpha Vantage rejected the request. A fund it doesn't
+  // cover comes back as an empty object instead, and that includes valid ones
+  // (QQQ on 2027-01-01), so neither case can be blamed on the spelling.
+  const profile = data["Error Message"] ? null : parseEtfProfile(ticker, data);
+  if (!profile) {
+    throw new EtfApiError("invalid_ticker", ticker, noDataMessage(ticker));
   }
 
-  if (!data.holdings || !data.sectors) {
-    throw new EtfApiError(
-      "invalid_ticker",
-      ticker,
-      noDataMessage(ticker)
-    );
-  }
-
-  const holdings: Holding[] = data.holdings.map((holding) => ({
-    symbol: holding.symbol,
-    description: holding.description,
-    weight: toPercentagePoints(holding.weight),
-  }));
-
-  const sectors: SectorAllocation = {};
-  for (const sector of data.sectors) {
-    sectors[sector.sector] = toPercentagePoints(sector.weight);
-  }
-
-  return { ticker, holdings, sectors };
+  return profile;
 }
 
 // Cached by ticker for 24 hours via Next's built-in persistent cache.
@@ -208,7 +169,9 @@ async function fetchEtfProfileFromAlphaVantage(
 // does not persist - only a successful EtfProfile is ever cached.
 const getCachedEtfProfile = unstable_cache(
   (ticker: string) => throttled(() => fetchEtfProfileFromAlphaVantage(ticker)),
-  ["etf-profile"],
+  // Change the version whenever the parsed shape changes, so old entries are
+  // never read as new ones.
+  ["etf-profile", "v2"],
   { revalidate: CACHE_SECONDS }
 );
 
