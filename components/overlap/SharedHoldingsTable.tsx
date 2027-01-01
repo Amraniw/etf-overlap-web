@@ -1,10 +1,11 @@
-import { motion } from "framer-motion";
 import type { SharedHolding } from "@/lib/types";
 
 interface SharedHoldingsTableProps {
   tickerA: string;
   tickerB: string;
   holdings: SharedHolding[];
+  // How many holdings the two funds share in all; `holdings` may be a subset.
+  total: number;
 }
 
 const MAX_ROWS = 10;
@@ -13,6 +14,7 @@ export default function SharedHoldingsTable({
   tickerA,
   tickerB,
   holdings,
+  total,
 }: SharedHoldingsTableProps) {
   const topHoldings = [...holdings]
     .sort((a, b) => b.sharedWeight - a.sharedWeight)
@@ -24,89 +26,66 @@ export default function SharedHoldingsTable({
   );
 
   return (
-    <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Holdings
-          </p>
-          <h2 className="mt-2 font-serif text-3xl font-normal text-foreground">
-            Top shared holdings
-          </h2>
-        </div>
+    <section>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <h2 className="type-title text-2xl sm:text-3xl">Top shared holdings</h2>
         {topHoldings.length > 0 && (
-          <span className="text-xs font-medium text-muted-foreground">
-            Showing {topHoldings.length} of {holdings.length}
+          <span className="text-base text-muted">
+            Showing {topHoldings.length} of {total}
           </span>
         )}
       </div>
 
       {topHoldings.length === 0 ? (
-        <p className="mt-8 text-sm text-muted-foreground">
+        <p className="mt-8 text-base text-muted">
           {tickerA} and {tickerB} have no overlapping holdings.
         </p>
       ) : (
-        <div className="mt-8 overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse">
+        <div className="mt-8 overflow-x-auto" tabIndex={0} role="group" aria-label="Top shared holdings">
+          <table className="w-full border-collapse text-sm sm:text-base">
             <thead>
-              <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                <th scope="col" className="py-3 pr-3 font-medium">
+              <tr className="text-left text-sm text-muted">
+                <th scope="col" className="pb-3 pr-3 font-medium">
                   Holding
                 </th>
-                <th scope="col" className="px-3 py-3 text-right font-medium">
+                <th scope="col" className="px-2 pb-3 text-right font-medium sm:px-4">
                   {tickerA}
                 </th>
-                <th scope="col" className="px-3 py-3 text-right font-medium">
+                <th scope="col" className="px-2 pb-3 text-right font-medium sm:px-4">
                   {tickerB}
                 </th>
-                <th scope="col" className="py-3 pl-3 text-right font-medium">
+                <th scope="col" className="pb-3 pl-2 text-right font-medium sm:pl-8 md:w-[40%] md:text-left">
                   Shared
                 </th>
               </tr>
             </thead>
             <tbody>
-              {topHoldings.map((holding, index) => {
+              {topHoldings.map((holding) => {
                 const barWidth =
                   maxSharedWeight > 0
-                    ? Math.max(4, (holding.sharedWeight / maxSharedWeight) * 100)
+                    ? Math.max(1, (holding.sharedWeight / maxSharedWeight) * 100)
                     : 0;
 
                 return (
-                  <tr
-                    key={holding.symbol}
-                    className="border-b border-border transition-colors last:border-0 hover:bg-surface-hover/60"
-                  >
+                  <tr key={holding.symbol} className="border-t border-line transition-colors duration-150 hover:bg-ground">
                     <td className="py-4 pr-3">
-                      <div className="flex flex-col">
-                        <span className="text-sm font-semibold text-foreground">
-                          {holding.symbol}
-                        </span>
-                        <span className="mt-0.5 max-w-[220px] truncate text-xs text-muted-foreground">
-                          {holding.description}
-                        </span>
-                      </div>
+                      <span className="block font-semibold">{holding.symbol}</span>
+                      <span className="mt-0.5 block max-w-[7rem] truncate text-sm text-muted sm:max-w-[16rem]">
+                        {holding.description}
+                      </span>
                     </td>
-                    <td className="px-3 py-4 text-right text-sm tabular-nums text-foreground">
+                    <td className="px-2 py-4 text-right text-muted sm:px-4">
                       {holding.weightA.toFixed(2)}%
                     </td>
-                    <td className="px-3 py-4 text-right text-sm tabular-nums text-foreground">
+                    <td className="px-2 py-4 text-right text-muted sm:px-4">
                       {holding.weightB.toFixed(2)}%
                     </td>
-                    <td className="py-4 pl-3">
-                      <div className="flex items-center justify-end gap-3">
-                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-border sm:w-24">
-                          <motion.div
-                            className="h-full rounded-full bg-accent"
-                            initial={{ width: 0 }}
-                            animate={{ width: `${barWidth}%` }}
-                            transition={{
-                              duration: 0.6,
-                              delay: 0.15 + index * 0.04,
-                              ease: [0.16, 1, 0.3, 1],
-                            }}
-                          />
+                    <td className="py-4 pl-2 sm:pl-8">
+                      <div className="flex items-center justify-end gap-4">
+                        <div className="hidden h-2.5 flex-1 md:block" aria-hidden="true">
+                          <div className="h-full rounded-full bg-shared" style={{ width: `${barWidth}%` }} />
                         </div>
-                        <span className="w-14 text-right text-sm font-semibold tabular-nums text-foreground">
+                        <span className="text-right font-semibold md:w-16">
                           {holding.sharedWeight.toFixed(2)}%
                         </span>
                       </div>
@@ -118,6 +97,6 @@ export default function SharedHoldingsTable({
           </table>
         </div>
       )}
-    </div>
+    </section>
   );
 }

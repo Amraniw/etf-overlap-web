@@ -1,103 +1,113 @@
 @import "tailwindcss";
 
+/* Midnight field, white surfaces, navy ink. Cobalt is always the first fund,
+   plum the second, and navy whatever the two share. */
 :root {
-  /* Primitives - the only hand-picked colors. Everything else (muted text,
-     hairline borders, the background grid) derives from --foreground via
-     color-mix, so the whole palette stays tied to one ink color per mode
-     instead of an independent gray scale. */
-  --background: #f6f4f0;
-  --foreground: #16140f;
-  --surface: #fbfaf7;
-  --surface-hover: #f0ede6;
-  --accent: #423bab;
-  --accent-hover: #352e8f;
-  --accent-foreground: #ffffff;
-  --success: #0f8f5f;
-  --warning: #b3540b;
-  --danger: #b91c47;
+  color-scheme: light;
 
-  /* Derived - resolve against whichever --foreground is active in the
-     cascade, so these do not need to be redeclared per color scheme. */
-  --muted-foreground: color-mix(in srgb, var(--foreground) 55%, transparent);
-  --border: color-mix(in srgb, var(--foreground) 10%, transparent);
-  --grid-line: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --night: #070d22;
+  --ink: #0c1838;
+  --muted: #55607e;
+  --line: #e0e5ef;
+  --ground: #f4f6fa;
+  --surface: #ffffff;
+  --on-night: #d3dcf2;
+
+  --fund-a: #3b5bdb;
+  --fund-b: #a8788f;
+  --shared: #0c1838;
+
+  --danger: #b4232c;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-muted-foreground: var(--muted-foreground);
+  --color-night: var(--night);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-ground: var(--ground);
   --color-surface: var(--surface);
-  --color-surface-hover: var(--surface-hover);
-  --color-border: var(--border);
-  --color-grid-line: var(--grid-line);
-  --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
+  --color-on-night: var(--on-night);
+  --color-fund-a: var(--fund-a);
+  --color-fund-b: var(--fund-b);
+  --color-shared: var(--shared);
   --color-danger: var(--danger);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-serif: var(--font-fraunces);
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
 
-  /* Slightly larger, softer radii than Tailwind's defaults - kept for the
-     few remaining contained surfaces (e.g. the ticker input bar), used far
-     more sparingly than before now that most sections are card-free. */
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.25rem;
+  --shadow-form: 0 32px 64px -24px rgb(3 7 22 / 0.7);
+  --shadow-sheet: 0 40px 80px -48px rgb(12 24 56 / 0.35);
 
-  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.04);
-  --shadow-md: 0 4px 16px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
-  --shadow-lg: 0 16px 40px -8px rgb(15 23 42 / 0.12), 0 4px 8px -2px rgb(15 23 42 / 0.04);
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #08080a;
-    --foreground: #f3f1ec;
-    --surface: #101012;
-    --surface-hover: #17171a;
-    --accent: #9089f0;
-    --accent-hover: #a8a2f5;
-    --accent-foreground: #0b0a14;
-    --success: #34d399;
-    --warning: #fbbf24;
-    --danger: #fb7185;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 0;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--fund-a);
+    color: #fff;
+  }
+
+  input {
+    caret-color: var(--fund-a);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--fund-a);
+    outline-offset: 3px;
+  }
+
+  .on-night :focus-visible {
+    outline-color: #fff;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
   }
 }
 
-body {
-  min-height: 100dvh;
-  background-color: var(--color-background);
-  background-image:
-    radial-gradient(55% 45% at 15% -10%, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 70%),
-    linear-gradient(var(--color-grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
-  background-size:
-    auto,
-    64px 64px,
-    64px 64px;
-  background-repeat: no-repeat, repeat, repeat;
-  color: var(--color-foreground);
-  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+@utility type-hero {
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1.03;
 }
 
-/* Faint film-grain over the whole page - a fixed, non-interactive overlay
-   that keeps flat digital color from looking sterile. Classic subtle
-   texture technique, not tied to any one section. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  pointer-events: none;
-  opacity: 0.045;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+@utility type-title {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+/* Static version of the meeting light: shown before the canvas draws, when
+   WebGL is unavailable, and in the footer. */
+@utility light-field {
+  background:
+    radial-gradient(
+      60% 90% at 50% 62% in oklab,
+      rgb(170 120 118 / 0.45),
+      rgb(70 62 120 / 0.25) 42%,
+      transparent 100%
+    ),
+    radial-gradient(75% 110% at 4% 60% in oklab, #173a8c, rgb(16 38 98 / 0.5) 45%, transparent 100%),
+    radial-gradient(75% 110% at 96% 60% in oklab, #45305f, rgb(36 30 78 / 0.5) 45%, transparent 100%),
+    var(--night);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

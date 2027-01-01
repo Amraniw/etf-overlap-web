@@ -1,30 +1,16 @@
-import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { useEffect } from "react";
-import type { OverlapResult } from "@/lib/types";
 
 interface OverlapSummaryProps {
-  result: OverlapResult;
+  tickerA: string;
+  tickerB: string;
+  weightedOverlap: number;
+  sharedCount: number;
+  // Says where the figures come from when they are not the visitor's own.
+  note?: string;
 }
 
 type OverlapTone = "success" | "warning" | "danger";
-
-const TONE_STYLES: Record<OverlapTone, { text: string; bar: string; dot: string }> = {
-  success: {
-    text: "text-success",
-    bar: "from-success to-success/70",
-    dot: "bg-success",
-  },
-  warning: {
-    text: "text-warning",
-    bar: "from-warning to-warning/70",
-    dot: "bg-warning",
-  },
-  danger: {
-    text: "text-danger",
-    bar: "from-danger to-danger/70",
-    dot: "bg-danger",
-  },
-};
 
 // Thresholds mirror generateInsights() in lib/analysis.ts, so the visual
 // classification here always agrees with the text insights generated later.
@@ -38,76 +24,96 @@ function classifyOverlap(weightedOverlap: number): { tone: OverlapTone; label: s
   return { tone: "success", label: "Low overlap" };
 }
 
-// Counts up from 0 to `value` on mount instead of just appearing - the
-// single most noticeable "premium fintech dashboard" touch on this page.
-function AnimatedPercent({ value }: { value: number }) {
-  const count = useMotionValue(0);
-  const rounded = useTransform(count, (latest) => latest.toFixed(1));
+const TONE_MEANING: Record<OverlapTone, string> = {
+  success: "Low means under 25%.",
+  warning: "Moderate means 25% to 50%.",
+  danger: "High means 50% or more.",
+};
 
+export default function OverlapSummary({
+  tickerA,
+  tickerB,
+  weightedOverlap,
+  sharedCount,
+  note,
+}: OverlapSummaryProps) {
+  const percent = Math.min(100, Math.max(0, weightedOverlap));
+  const { tone, label } = classifyOverlap(percent);
+
+  // One value drives both the number and the bars, so they always agree.
+  // The example is complete from the start; only a fresh result counts up.
+  const isExample = Boolean(note);
+  const shown = useMotionValue(isExample ? percent : 0);
+  const shownText = useTransform(shown, (latest) => latest.toFixed(1));
+  // Both bars are the same length and together span the full width, so when
+  // they share a fraction p each one is 1 / (2 - p) of that width.
+  const barWidth = useTransform(shown, (latest) => `${100 / (2 - latest / 100)}%`);
+  const sharedWidth = useTransform(shown, (latest) => `${latest / (2 - latest / 100)}%`);
+  const sharedLeft = useTransform(
+    shown,
+    (latest) => `${100 - 100 / (2 - latest / 100)}%`
+  );
+
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
-    const controls = animate(count, value, {
+    if (reduceMotion || isExample) {
+      shown.set(percent);
+      return;
+    }
+    const controls = animate(shown, percent, {
       duration: 1.4,
-      delay: 0.3,
+      delay: 0.2,
       ease: [0.16, 1, 0.3, 1],
     });
     return controls.stop;
-  }, [count, value]);
-
-  return <motion.span>{rounded}</motion.span>;
-}
-
-export default function OverlapSummary({ result }: OverlapSummaryProps) {
-  const { tickerA, tickerB, weightedOverlap, sharedHoldings } = result;
-  const percent = Math.min(100, Math.max(0, weightedOverlap));
-  const { tone, label } = classifyOverlap(percent);
-  const styles = TONE_STYLES[tone];
+  }, [shown, percent, reduceMotion, isExample]);
 
   const description =
     tone === "danger"
       ? `${tickerA} and ${tickerB} overlap significantly, so holding both may not meaningfully reduce risk.`
       : tone === "warning"
-        ? `${tickerA} and ${tickerB} share a moderate amount of overlap — some diversification benefit remains, but real correlation exists.`
+        ? `${tickerA} and ${tickerB} share a moderate amount of overlap. Some diversification benefit remains, but real correlation exists.`
         : `${tickerA} and ${tickerB} share relatively little overlap, so holding both can meaningfully improve diversification.`;
 
   return (
-    <div>
-      <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        {tickerA} <span className="normal-case">vs</span> {tickerB}
-      </p>
-
-      <div className="mt-4 flex flex-wrap items-end gap-4">
-        <span className="font-serif text-[5.5rem] font-normal leading-none tracking-tight text-foreground sm:text-[7rem] lg:text-[8rem]">
-          <AnimatedPercent value={percent} />
-          <span className="text-3xl font-normal text-muted-foreground sm:text-4xl">%</span>
-        </span>
-        <span
-          className={`mb-3 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide ${styles.text}`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${styles.dot}`} />
-          {label}
-        </span>
+    <section aria-label={`${tickerA} and ${tickerB} overlap`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+        <h2 className="type-title text-2xl sm:text-3xl">
+          {tickerA} and {tickerB}
+        </h2>
+        {note && <p className="text-sm text-muted sm:text-base">{note}</p>}
       </div>
 
-      <p className="mt-2 text-sm font-medium text-muted-foreground">
-        {sharedHoldings.length} shared holdings
-      </p>
-
-      <div className="mt-8 max-w-sm">
-        <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-border">
-          <motion.div
-            className={`h-full rounded-full bg-gradient-to-r ${styles.bar}`}
-            initial={{ width: 0 }}
-            animate={{ width: `${percent}%` }}
-            transition={{ duration: 1.1, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-          />
-          <span className="absolute inset-y-0 w-px bg-background" style={{ left: "25%" }} />
-          <span className="absolute inset-y-0 w-px bg-background" style={{ left: "50%" }} />
+      <div className="mt-6 grid gap-x-16 gap-y-10 sm:mt-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-end">
+        <p className="text-[5.25rem] font-normal leading-[0.9] tracking-[-0.04em] sm:text-[8.5rem] lg:text-[10rem]">
+          <motion.span>{shownText}</motion.span>%
+        </p>
+        <div>
+          <p className="type-title text-xl sm:text-2xl">{label}</p>
+          <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-muted sm:text-lg">
+            {description} {TONE_MEANING[tone]}
+          </p>
         </div>
       </div>
 
-      <p className="mt-8 max-w-md text-base leading-relaxed text-muted-foreground">
-        {description}
+      <div className="mt-10 sm:mt-12" aria-hidden="true">
+        <div className="relative h-5 overflow-hidden rounded-full sm:h-6">
+          <motion.div className="absolute inset-y-0 left-0 bg-fund-a" style={{ width: barWidth }} />
+          <motion.div className="absolute inset-y-0 right-0 bg-fund-b" style={{ width: barWidth }} />
+          <motion.div
+            className="absolute inset-y-0 bg-shared"
+            style={{ left: sharedLeft, width: sharedWidth }}
+          />
+        </div>
+        <div className="mt-3 grid grid-cols-3 text-sm font-medium sm:text-base">
+          <span>Only {tickerA}</span>
+          <span className="text-center">{sharedCount === 0 ? "" : "In both"}</span>
+          <span className="text-right">Only {tickerB}</span>
+        </div>
+      </div>
+      <p className="sr-only">
+        {tickerA} and {tickerB} share {sharedCount} holdings.
       </p>
-    </div>
+    </section>
   );
 }

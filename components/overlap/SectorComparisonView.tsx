@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import type { SectorComparisonRow } from "@/lib/types";
 
 interface SectorComparisonViewProps {
@@ -15,10 +14,6 @@ function toTitleCase(value: string): string {
     .join(" ");
 }
 
-// Sector gaps at or above this many percentage points are flagged as a
-// notable divergence - a display-only heuristic, not derived from the API.
-const NOTABLE_DIFFERENCE_THRESHOLD = 10;
-
 export default function SectorComparisonView({
   tickerA,
   tickerB,
@@ -32,88 +27,69 @@ export default function SectorComparisonView({
   );
 
   return (
-    <div>
-      <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        Detail
-      </p>
-      <h2 className="mt-2 font-serif text-3xl font-normal text-foreground">Sector exposure</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {tickerA} vs {tickerB} by sector weight, largest differences first
+    <section>
+      <h2 className="type-title text-2xl sm:text-3xl">Sector exposure</h2>
+      <p className="mt-3 text-base text-muted">
+        The gap between {tickerA} and {tickerB} in each sector, largest first.
       </p>
 
       {sorted.length === 0 ? (
-        <p className="mt-8 text-sm text-muted-foreground">
+        <p className="mt-8 text-base text-muted">
           No comparable sector data available.
         </p>
       ) : (
         <ul className="mt-8">
-          {sorted.map((row, index) => {
-            const isNotable = row.difference >= NOTABLE_DIFFERENCE_THRESHOLD;
-            const barAWidth = maxWeight > 0 ? Math.max(2, (row.weightA / maxWeight) * 100) : 0;
-            const barBWidth = maxWeight > 0 ? Math.max(2, (row.weightB / maxWeight) * 100) : 0;
+          {sorted.map((row) => {
+            const position = (weight: number) =>
+              maxWeight > 0 ? (weight / maxWeight) * 100 : 0;
+            const a = position(row.weightA);
+            const b = position(row.weightB);
 
             return (
-              <li key={row.sector} className="border-b border-border py-5 last:border-0">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-foreground">
-                    {toTitleCase(row.sector)}
-                  </span>
-                  <span
-                    className={`text-xs font-semibold tabular-nums ${
-                      isNotable ? "text-warning" : "text-muted-foreground"
-                    }`}
-                  >
-                    Δ {row.difference.toFixed(1)} pts
-                  </span>
+              <li
+                key={row.sector}
+                className="grid grid-cols-[1fr_auto] items-center gap-x-8 gap-y-3 border-t border-line py-5 md:grid-cols-[13rem_1fr_13rem_6rem]"
+              >
+                <span className="text-base font-semibold">{toTitleCase(row.sector)}</span>
+
+                <div className="order-last col-span-2 px-2 md:order-none md:col-span-1" aria-hidden="true">
+                  <div className="relative h-4">
+                    <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
+                    <span
+                      className="absolute top-1/2 h-1 -translate-y-1/2 bg-ink/25"
+                      style={{ left: `${Math.min(a, b)}%`, width: `${Math.abs(a - b)}%` }}
+                    />
+                    <span
+                      className="absolute top-0 h-4 w-4 -translate-x-1/2 rounded-full bg-fund-b"
+                      style={{ left: `${b}%` }}
+                    />
+                    {/* Shrinks when the weights nearly match, so both colors stay visible */}
+                    <span
+                      className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fund-a ${
+                        Math.abs(a - b) < 1.5 ? "h-2 w-2" : "h-4 w-4"
+                      }`}
+                      style={{ left: `${a}%` }}
+                    />
+                  </div>
                 </div>
 
-                <div className="mt-3 flex flex-col gap-1.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-16 shrink-0 truncate text-xs font-medium text-muted-foreground">
-                      {tickerA}
-                    </span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-border">
-                      <motion.div
-                        className="h-full rounded-full bg-accent"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${barAWidth}%` }}
-                        transition={{
-                          duration: 0.6,
-                          delay: 0.1 + index * 0.03,
-                          ease: [0.16, 1, 0.3, 1],
-                        }}
-                      />
-                    </div>
-                    <span className="w-12 shrink-0 text-right text-xs font-semibold tabular-nums text-foreground">
-                      {row.weightA.toFixed(1)}%
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-16 shrink-0 truncate text-xs font-medium text-muted-foreground">
-                      {tickerB}
-                    </span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-border">
-                      <motion.div
-                        className="h-full rounded-full bg-accent/45"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${barBWidth}%` }}
-                        transition={{
-                          duration: 0.6,
-                          delay: 0.14 + index * 0.03,
-                          ease: [0.16, 1, 0.3, 1],
-                        }}
-                      />
-                    </div>
-                    <span className="w-12 shrink-0 text-right text-xs font-semibold tabular-nums text-foreground">
-                      {row.weightB.toFixed(1)}%
-                    </span>
-                  </div>
-                </div>
+                <span className="order-3 col-span-2 flex gap-5 text-sm text-muted md:order-none md:col-span-1 md:justify-end">
+                  <span>
+                    {tickerA} {row.weightA.toFixed(1)}%
+                  </span>
+                  <span>
+                    {tickerB} {row.weightB.toFixed(1)}%
+                  </span>
+                </span>
+
+                <span className="text-right text-base font-semibold">
+                  {row.difference.toFixed(1)} pts
+                </span>
               </li>
             );
           })}
         </ul>
       )}
-    </div>
+    </section>
   );
 }

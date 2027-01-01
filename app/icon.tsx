@@ -20,12 +20,12 @@ export default function Icon() {
         <div
           style={{
             position: "absolute",
-            left: 4,
+            left: 0,
             top: 6,
             width: 20,
             height: 20,
             borderRadius: "50%",
-            background: "#423bab",
+            background: "#3b5bdb",
             opacity: 0.85,
           }}
         />
@@ -37,7 +37,7 @@ export default function Icon() {
             width: 20,
             height: 20,
             borderRadius: "50%",
-            background: "#9089f0",
+            background: "#a8788f",
             opacity: 0.85,
           }}
         />

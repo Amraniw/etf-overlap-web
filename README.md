@@ -26,7 +26,7 @@ A full-stack web application that compares two ETFs and shows how much they actu
 
 ## How It Works
 
-Enter two ETF tickers, such as `VOO` and `QQQ`.
+Enter two ETF tickers, such as `SPY` and `VUG`.
 
 The app fetches their holdings and sector data, calculates the weighted overlap between the two funds, and returns a visual comparison with diversification insights.
 

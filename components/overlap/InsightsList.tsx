@@ -9,41 +9,33 @@ export default function InsightsList({ insights }: InsightsListProps) {
   const warningInsights = insights.filter((insight) => insight.severity === "warning");
 
   return (
-    <div>
-      <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        Takeaways
-      </p>
-      <h2 className="mt-2 font-serif text-3xl font-normal text-foreground">Insights</h2>
+    <section>
+      <h2 className="type-title text-2xl sm:text-3xl">Insights</h2>
 
       {insights.length === 0 ? (
-        <p className="mt-8 text-sm text-muted-foreground">
+        <p className="mt-8 text-base text-muted">
           No insights available for this comparison.
         </p>
       ) : (
-        <div className="mt-8 flex flex-col gap-8">
+        <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
           {infoInsights.length > 0 && (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex max-w-xl flex-col gap-5 text-lg leading-relaxed">
               {infoInsights.map((insight) => (
-                <li
-                  key={insight.message}
-                  className="flex items-start gap-3 text-base leading-relaxed text-foreground"
-                >
-                  <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-accent" />
-                  <span>{insight.message}</span>
-                </li>
+                <li key={insight.message}>{insight.message}</li>
               ))}
             </ul>
           )}
 
           {warningInsights.map((insight) => (
-            <blockquote key={insight.message} className="border-l-2 border-warning py-1 pl-6">
-              <p className="font-serif text-2xl font-normal leading-snug text-foreground sm:text-3xl">
-                {insight.message}
-              </p>
-            </blockquote>
+            <p
+              key={insight.message}
+              className="self-start rounded-3xl bg-ground p-7 text-xl font-medium leading-snug sm:p-9 sm:text-2xl"
+            >
+              {insight.message}
+            </p>
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }

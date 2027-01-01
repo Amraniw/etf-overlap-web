@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import type { SectorComparisonRow } from "@/lib/types";
 
 interface SectorComparisonChartProps {
@@ -34,8 +33,8 @@ function shortSectorLabel(sector: string): string {
 
 // Plot area height in px - bars are positioned against this fixed frame so
 // every column's baseline lines up regardless of label text length.
-const PLOT_HEIGHT = 160;
-const COLUMN_WIDTH = 56;
+const PLOT_HEIGHT = 240;
+const MIN_COLUMN_WIDTH = 64;
 
 export default function SectorComparisonChart({
   tickerA,
@@ -54,110 +53,74 @@ export default function SectorComparisonChart({
   );
 
   return (
-    <div className="min-w-0">
-      <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        Allocation
-      </p>
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <h2 className="text-lg font-medium text-foreground">Sector mix</h2>
-
-        <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-accent" />
+    <section className="min-w-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-4">
+        <h2 className="type-title text-2xl sm:text-3xl">Sector mix</h2>
+        <div className="flex items-center gap-6 text-sm font-medium sm:text-base">
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full bg-fund-a" />
             {tickerA}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-accent/45" />
+          <span className="inline-flex items-center gap-2">
+            <span className="h-3 w-3 rounded-full bg-fund-b" />
             {tickerB}
           </span>
         </div>
       </div>
 
       {sorted.length === 0 ? (
-        <p className="mt-8 text-sm text-muted-foreground">
+        <p className="mt-8 text-base text-muted">
           No comparable sector data available.
         </p>
       ) : (
-        <div className="mt-8 flex items-start gap-3">
+        <div className="mt-10 flex items-start gap-3">
           <div
-            className="flex shrink-0 flex-col justify-between text-[10px] font-medium text-muted-foreground"
+            className="flex shrink-0 flex-col justify-between text-xs text-muted"
             style={{ height: PLOT_HEIGHT }}
           >
             <span>{Math.ceil(maxWeight)}%</span>
             <span>0%</span>
           </div>
 
-          <div className="min-w-0 overflow-x-auto">
-            <div className="relative w-max">
-              <span
-                className="absolute inset-x-0 border-t border-border/60"
-                style={{ top: 0 }}
-              />
-              <span
-                className="absolute inset-x-0 border-t border-border/60"
-                style={{ top: PLOT_HEIGHT / 2 }}
-              />
-              <span
-                className="absolute inset-x-0 border-t border-border"
-                style={{ top: PLOT_HEIGHT }}
-              />
+          <div className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden pb-2" tabIndex={0} role="group" aria-label="Sector mix chart">
+            <div className="flex min-w-max">
+              {sorted.map((row) => {
+                const label = shortSectorLabel(row.sector);
+                const bars = [
+                  { ticker: tickerA, weight: row.weightA, color: "bg-fund-a" },
+                  { ticker: tickerB, weight: row.weightB, color: "bg-fund-b" },
+                ];
 
-              <div className="flex items-start gap-3 pr-2">
-                {sorted.map((row, index) => {
-                  const heightA =
-                    maxWeight > 0
-                      ? Math.max(row.weightA > 0 ? 2 : 0, (row.weightA / maxWeight) * 100)
-                      : 0;
-                  const heightB =
-                    maxWeight > 0
-                      ? Math.max(row.weightB > 0 ? 2 : 0, (row.weightB / maxWeight) * 100)
-                      : 0;
-                  const label = shortSectorLabel(row.sector);
-
-                  return (
+                return (
+                  <div key={row.sector} className="flex-1" style={{ minWidth: MIN_COLUMN_WIDTH }}>
                     <div
-                      key={row.sector}
-                      className="flex shrink-0 flex-col items-center"
-                      style={{ width: COLUMN_WIDTH }}
+                      className="flex items-end justify-center gap-0.5 border-b border-ink/25"
+                      style={{ height: PLOT_HEIGHT }}
                     >
-                      <div
-                        className="flex w-full items-end justify-center gap-1"
-                        style={{ height: PLOT_HEIGHT }}
-                      >
-                        <motion.div
-                          className="w-2.5 rounded-t-sm bg-accent"
-                          initial={{ height: 0 }}
-                          animate={{ height: `${heightA}%` }}
-                          transition={{
-                            duration: 0.6,
-                            delay: 0.1 + index * 0.03,
-                            ease: [0.16, 1, 0.3, 1],
+                      {bars.map(({ ticker, weight, color }) => (
+                        <div
+                          key={ticker}
+                          className={`w-4 rounded-t-[3px] lg:w-6 ${color}`}
+                          style={{
+                            height:
+                              maxWeight > 0
+                                ? `${Math.max(weight > 0 ? 1 : 0, (weight / maxWeight) * 100)}%`
+                                : 0,
                           }}
-                          title={`${tickerA} · ${label}: ${row.weightA.toFixed(1)}%`}
+                          title={`${ticker}, ${label}: ${weight.toFixed(1)}%`}
                         />
-                        <motion.div
-                          className="w-2.5 rounded-t-sm bg-accent/45"
-                          initial={{ height: 0 }}
-                          animate={{ height: `${heightB}%` }}
-                          transition={{
-                            duration: 0.6,
-                            delay: 0.13 + index * 0.03,
-                            ease: [0.16, 1, 0.3, 1],
-                          }}
-                          title={`${tickerB} · ${label}: ${row.weightB.toFixed(1)}%`}
-                        />
-                      </div>
-                      <p className="mt-2 line-clamp-2 text-center text-[10px] font-medium leading-tight text-muted-foreground">
-                        {label}
-                      </p>
+                      ))}
                     </div>
-                  );
-                })}
-              </div>
+                    <p className="mt-3 px-1 text-center text-xs leading-tight text-muted">
+                      {label}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }
