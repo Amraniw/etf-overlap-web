@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Onest } from "next/font/google";
 import { HOME_TITLE } from "@/lib/pair";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const onest = Onest({
@@ -9,12 +10,7 @@ const onest = Onest({
 });
 
 export const metadata: Metadata = {
-  // Vercel sets this to the site's own address. Shared links need it in full.
-  metadataBase: new URL(
-    process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "http://localhost:3000"
-  ),
+  metadataBase: new URL(SITE_URL),
   title: HOME_TITLE,
   description:
     "Compare two ETFs to see how much they overlap, which stocks they share, and how their industries differ.",

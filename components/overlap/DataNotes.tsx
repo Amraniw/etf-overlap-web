@@ -17,7 +17,9 @@ export default function DataNotes({ funds, notices }: DataNotesProps) {
             <dd className="mt-0.5 text-base text-muted">
               {fund.name}
               <span className="block">
-                Holdings on {formatDate(fund.date)},{" "}
+                Holdings on {formatDate(fund.date)}
+              </span>
+              <span className="block">
                 <a
                   href={fund.source}
                   target="_blank"

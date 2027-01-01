@@ -59,6 +59,22 @@ export function findUniqueHoldings(etf: EtfProfile, other: EtfProfile): UniqueHo
   };
 }
 
+// With more than this unclassified, any real industry could be far bigger than
+// it looks, so neither the chart nor a sentence about industries is fair.
+const MAX_UNCLASSIFIED = 20;
+
+// Why two funds' industries can't be compared, or null when they can.
+export function industryProblem(etfA: EtfProfile, etfB: EtfProfile): string | null {
+  const unknown = [etfA, etfB].map(({ ticker, sectors }) => ({
+    ticker,
+    weight: sectors[UNCLASSIFIED] ?? 0,
+  }));
+  const tooMuch = unknown.filter(({ weight }) => weight > MAX_UNCLASSIFIED);
+  if (tooMuch.length === 0) return null;
+  const parts = tooMuch.map(({ ticker, weight }) => `${weight.toFixed(0)}% of ${ticker}`).join(" and ");
+  return `We don't know the industry for ${parts}, so a comparison would be misleading. Our industry groups come from the SEC, which has no code for many companies listed outside the US.`;
+}
+
 const LARGEST_SHOWN = 5;
 
 function largestIn(sector: string, etfA: EtfProfile, etfB: EtfProfile): SectorHolding[] {

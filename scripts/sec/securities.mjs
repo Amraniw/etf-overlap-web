@@ -23,7 +23,10 @@ const sumOf = (holdings) => holdings.reduce((total, holding) => total + (holding
 // This app compares the companies two funds own, so bond funds are left out.
 export const isBondFund = (fund) =>
   sumOf(fund.holdings.filter((holding) => /^(DBT|ABS|LON)/.test(holding.asset))) > 50;
-export const isStockLike = (holding) => holding.isin && !NOT_STOCK.test(holding.asset);
+// Some funds report their cash account as if it were an ordinary holding.
+const CASH_FUND = /money market|central cash|0-3 month treasury/i;
+export const isStockLike = (holding) =>
+  Boolean(holding.isin) && !NOT_STOCK.test(holding.asset) && !CASH_FUND.test(holding.name);
 
 // "APPLE INC." and "Apple Inc" both become "APPLE".
 export function companyKey(name) {

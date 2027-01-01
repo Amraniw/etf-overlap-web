@@ -4,6 +4,7 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { industryGroup } from "./industries.mjs";
 import { companyName, fundName } from "./names.mjs";
+import { measure, whyNoScore } from "./no-score.mjs";
 import { companyList, isBondFund, isStockLike, loadSicCodes, resolveSecurities, savedFunds } from "./securities.mjs";
 
 const OUT = "data";
@@ -47,9 +48,17 @@ for (const fund of savedFunds()) {
     continue;
   }
 
+  // A score for these would look precise and be wrong, so they are left out
+  // instead of shown with a caveat.
+  const reason = whyNoScore(fund);
+  if (reason) {
+    unavailable[fund.ticker] = reason.length === 1 ? reason[0] : reason;
+    continue;
+  }
+  const { inFunds, inNotes, callsSold } = measure(fund);
+
   const weights = new Map();
   let total = 0;
-  let inFunds = 0;
   let unreadable = 0;
   for (const holding of fund.holdings) {
     if (holding.weight === null) {
@@ -60,25 +69,7 @@ for (const fund of savedFunds()) {
     if (!isStockLike(holding)) continue;
     // The same security on two lines is one position.
     weights.set(holding.isin, (weights.get(holding.isin) ?? 0) + holding.weight);
-    if (holding.issuer === "RF") inFunds += holding.weight;
   }
-  if (weights.size === 0) {
-    unavailable[fund.ticker] = "no-stocks";
-    continue;
-  }
-
-  // Scoring these by what they hold directly would show a low overlap that
-  // isn't true, so they are left out instead of shown with a caveat.
-  const identified = [...weights.values()].reduce((sum, weight) => sum + Math.max(0, weight), 0);
-  if (inFunds > 50) {
-    unavailable[fund.ticker] = "funds";
-    continue;
-  }
-  if (identified < 50) {
-    unavailable[fund.ticker] = "contracts";
-    continue;
-  }
-
   const holdings = [...weights].map(([isin, weight]) => [isin, round(weight)]);
   holdings.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   for (const [isin] of holdings) used.add(isin);
@@ -97,6 +88,8 @@ for (const fund of savedFunds()) {
       source: fund.source,
       total: round(total),
       inFunds: round(inFunds),
+      ...(inNotes >= 5 && { inNotes: round(inNotes) }),
+      ...(callsSold >= 0.05 && { sellsCalls: true }),
       unreadable,
       holdings,
     })
@@ -126,7 +119,10 @@ for (const { ticker, name } of companyList()) {
 writeFileSync(`${OUT}/index.json`, JSON.stringify({ funds, unavailable, companies }));
 
 const counts = {};
-for (const reason of Object.values(unavailable)) counts[reason] = (counts[reason] ?? 0) + 1;
+for (const why of Object.values(unavailable)) {
+  const [reason] = [why].flat();
+  counts[reason] = (counts[reason] ?? 0) + 1;
+}
 const dates = {};
 for (const file of written) {
   const { date } = JSON.parse(readFileSync(`${OUT}/funds/${file}`, "utf8"));

@@ -34,11 +34,15 @@ type UnavailableReason =
   | "no-stocks"
   | "funds"
   | "contracts"
+  | "short"
+  | "borrows"
+  | "match"
   | "closed";
 
 interface FundIndex {
   funds: Record<string, string>;
-  unavailable: Record<string, UnavailableReason>;
+  // The reason, with the figures behind it when there are any.
+  unavailable: Record<string, UnavailableReason | [UnavailableReason, ...number[]]>;
   companies: Record<string, string>;
 }
 
@@ -78,7 +82,7 @@ const isIndex = (value: unknown): value is FundIndex =>
 const isSecurityTable = (value: unknown): value is SecurityTable =>
   isRecord(value) && Array.isArray(value.industries) && isRecord(value.table);
 
-const UNAVAILABLE_MESSAGES: Record<UnavailableReason, (ticker: string) => string> = {
+const UNAVAILABLE_MESSAGES: Record<UnavailableReason, (ticker: string, ...figures: number[]) => string> = {
   small: (ticker) =>
     `${ticker} is a small fund, and we only cover ETFs with at least $100 million in assets.`,
   "no-filing": (ticker) =>
@@ -89,8 +93,19 @@ const UNAVAILABLE_MESSAGES: Record<UnavailableReason, (ticker: string) => string
     `${ticker} doesn't list any stocks in its holdings report, so there's nothing to compare.`,
   funds: (ticker) =>
     `${ticker} mostly holds other funds instead of stocks, so its score would look lower than it really is.`,
-  contracts: (ticker) =>
-    `${ticker} mostly holds cash and contracts, such as swaps and options, instead of stocks, so its score would look lower than it really is.`,
+  // Leveraged and inverse funds, and others that lean on contracts.
+  contracts: (ticker, stocks, contracts) =>
+    `${
+      stocks < 1
+        ? `${ticker} doesn't own stocks. It uses contracts, such as swaps and futures, worth ${contracts}% of its value.`
+        : `${ticker} owns stocks worth ${stocks}% of its value, plus contracts, such as swaps and futures, worth ${contracts}%.`
+    } Contracts follow a market without owning the stocks in it, so an overlap score would be misleading.`,
+  short: (ticker, short) =>
+    `${ticker} bets against some stocks, by an amount worth ${short}% of its value. An overlap score only counts what a fund owns, so it would be misleading.`,
+  borrows: (ticker, stocks) =>
+    `${ticker} borrows to invest, so its stocks add up to ${stocks}% of its value. That would make its overlap score look too high.`,
+  match: (ticker, matched) =>
+    `We can only match ${matched}% of ${ticker} to specific stocks. Below 80%, an overlap score could be far too low, so we don't show one.`,
   closed: (ticker) =>
     `${ticker} hasn't published its holdings in over a year. It may have closed or merged.`,
 };
@@ -129,6 +144,8 @@ export function buildProfile(raw: unknown, securities: SecurityTable): EtfProfil
     source: raw.source,
     total: raw.total,
     inFunds: raw.inFunds,
+    inNotes: typeof raw.inNotes === "number" ? raw.inNotes : 0,
+    sellsCalls: raw.sellsCalls === true,
     holdings,
     sectors,
   };
@@ -149,7 +166,8 @@ export async function getEtfProfile(input: string): Promise<EtfProfile> {
 
   if (!Object.hasOwn(index.funds, ticker)) {
     if (Object.hasOwn(index.unavailable, ticker)) {
-      const message = UNAVAILABLE_MESSAGES[index.unavailable[ticker]](ticker);
+      const [reason, ...figures] = [index.unavailable[ticker]].flat() as [UnavailableReason, ...number[]];
+      const message = UNAVAILABLE_MESSAGES[reason](ticker, ...figures);
       throw new FundError("not_covered", ticker, message);
     }
     if (Object.hasOwn(index.companies, ticker)) {

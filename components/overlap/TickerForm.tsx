@@ -6,6 +6,8 @@ import FundField from "./FundField";
 
 interface TickerFormProps {
   onSubmit: (tickerA: string, tickerB: string) => void;
+  // Called when what was typed can't be compared.
+  onInvalid?: () => void;
   // The comparison being shown, so the boxes always match it.
   pair?: [string, string] | null;
   isLoading?: boolean;
@@ -21,6 +23,7 @@ const EXAMPLE_PAIRS: Array<[string, string]> = [
 
 export default function TickerForm({
   onSubmit,
+  onInvalid,
   pair = null,
   isLoading = false,
   serverError = null,
@@ -43,6 +46,12 @@ export default function TickerForm({
   const errorId = useId();
   const inputA = useRef<HTMLInputElement>(null);
   const inputB = useRef<HTMLInputElement>(null);
+  const messageRef = useRef<HTMLParagraphElement>(null);
+
+  // The form is often at the bottom of the screen, with the message below it.
+  useEffect(() => {
+    if (message) messageRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [message]);
 
   // On a slow connection people type before the page is ready. Keep that text.
   useEffect(() => {
@@ -60,6 +69,7 @@ export default function TickerForm({
       const problem = tickerProblem(value);
       if (problem) {
         setError({ message: problem, fields: [field] });
+        onInvalid?.();
         input.current?.focus();
         return;
       }
@@ -69,6 +79,7 @@ export default function TickerForm({
     const b = normalizeTicker(rawB);
     if (a === b) {
       setError({ message: "Enter two different tickers to compare.", fields: ["a", "b"] });
+      onInvalid?.();
       inputB.current?.focus();
       return;
     }
@@ -139,8 +150,9 @@ export default function TickerForm({
 
       {message && (
         <p
+          ref={messageRef}
           id={errorId}
-          className="mx-auto mt-4 w-fit max-w-2xl rounded-2xl bg-surface px-5 py-3 text-base font-medium text-danger"
+          className="mx-auto scroll-mb-6 mt-4 w-fit max-w-2xl rounded-2xl bg-surface px-5 py-3 text-base font-medium text-danger"
           role="alert"
         >
           {message}

@@ -8,6 +8,21 @@ import type { OverlapResult } from "@/lib/types";
 
 const EXAMPLE = { tickerA: "SPY", tickerB: "VUG" };
 
+const ABOUT_THE_DATA = [
+  {
+    title: "Where the holdings come from",
+    text: "Each fund lists everything it owns in a report to the US Securities and Exchange Commission (SEC), called Form N-PORT. Every comparison links to the two reports it uses.",
+  },
+  {
+    title: "How old they can be",
+    text: "Funds report every quarter, and the SEC publishes the reports about two months later. Holdings are usually two to five months old, so recent changes aren't included. Every comparison shows its dates.",
+  },
+  {
+    title: "What we can't match",
+    text: "We match exact securities. A company's shares on its home market and its US-listed receipts (ADRs) count as different, so the score can be too low, mostly for international funds. Cash, contracts and private holdings aren't matched either. When that is too much of a fund, we don't show a score.",
+  },
+];
+
 async function getExample(): Promise<ExampleData> {
   const result = await compareFunds(EXAMPLE.tickerA, EXAMPLE.tickerB);
   const [a, b] = result.funds;
@@ -98,7 +113,7 @@ export default async function SitePage({ opening, initialResult, initialError }:
                 ))}
                 <tr className="border-t border-line">
                   <th scope="row" colSpan={3} className="py-5 font-semibold">
-                    {example.sharedCount - worked.length} more shared holdings
+                    {(example.sharedCount - worked.length).toLocaleString("en-US")} more shared holdings
                   </th>
                   <td className="py-5 text-right font-semibold">{rest.toFixed(2)}%</td>
                 </tr>
@@ -111,6 +126,15 @@ export default async function SitePage({ opening, initialResult, initialError }:
               </tfoot>
             </table>
           </div>
+
+          <dl className="grid gap-x-16 gap-y-10 border-t border-line pt-12 lg:col-span-2 lg:grid-cols-3">
+            {ABOUT_THE_DATA.map(({ title, text }) => (
+              <div key={title}>
+                <dt className="text-lg font-semibold">{title}</dt>
+                <dd className="mt-3 max-w-[40rem] text-base leading-relaxed text-muted">{text}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       </main>
 

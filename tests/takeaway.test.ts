@@ -40,7 +40,7 @@ describe("getTakeaway", () => {
     for (const [ticker] of funds) {
       if (ticker === "VTI") continue;
       const text = (await takeaway("VTI", ticker)).join(" ");
-      expect(text).not.toMatch(/should|recommend|avoid|better|worse|consider|NaN|undefined|risk/i);
+      expect(text).not.toMatch(/should|recommend|avoid|better|worse|consider|\bNaN\b|undefined|risk/i);
     }
   });
 });

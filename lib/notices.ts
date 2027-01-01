@@ -38,6 +38,16 @@ export function getNotices(a: EtfProfile, b: EtfProfile, now = Date.now()): stri
         `The stocks in ${fund.ticker} add up to ${identified.toFixed(0)}% of its value, usually because it borrows to invest. That can make the overlap look higher.`
       );
     }
+    if (fund.sellsCalls) {
+      notices.push(
+        `${fund.ticker} also sells call options, which gives up some of its stocks' gains. The score compares only the stocks, so ${fund.ticker} can perform very differently from a fund with the same holdings.`
+      );
+    }
+    if (fund.inNotes > 0) {
+      notices.push(
+        `${fund.inNotes.toFixed(0)}% of ${fund.ticker} is in notes that pay income from options instead of following stocks, so it can perform very differently from a fund with the same holdings.`
+      );
+    }
     if (fund.inFunds >= 20) {
       notices.push(
         `${fund.ticker} holds ${fund.inFunds.toFixed(0)}% of its money in other funds. We compare those funds by name, not the companies inside them.`

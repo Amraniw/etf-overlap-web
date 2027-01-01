@@ -82,6 +82,8 @@ export default function OverlapAnalyzer({
   );
   const [loadingPair, setLoadingPair] = useState<[string, string] | null>(null);
   const [isSlow, setIsSlow] = useState(false);
+  // After a problem the example would look like its answer, so it stays away.
+  const [hideExample, setHideExample] = useState(Boolean(initialError));
   // The comparison the visitor just ran, as opposed to a link they opened.
   const [asked, setAsked] = useState<string | null>(null);
   const revealRef = useRef(false);
@@ -92,6 +94,7 @@ export default function OverlapAnalyzer({
   const errorMessage = failure?.path === pathname ? failure.message : null;
   const isLoading = loadingPair !== null;
   const hasOpening = Boolean(children);
+  const showsSheet = Boolean(result) || isSlow || !hideExample;
 
   // Bring a result someone asked for into view and move focus to it, so the
   // answer is the next thing they see, hear or tab from. Opening a link or
@@ -120,6 +123,7 @@ export default function OverlapAnalyzer({
       if ("message" in answer) {
         revealRef.current = false;
         setFailure({ path: from, message: answer.message });
+        setHideExample(true);
         return;
       }
 
@@ -171,7 +175,7 @@ export default function OverlapAnalyzer({
           id="compare"
           aria-labelledby="compare-title"
           className={`flex scroll-mt-0 flex-col justify-center px-5 sm:px-10 ${
-            hasOpening ? "min-h-[92svh] pb-52 pt-24" : "pb-48 pt-32 sm:pt-36"
+            hasOpening ? "min-h-[92svh] pb-52 pt-24" : `pt-32 sm:pt-36 ${showsSheet ? "pb-48" : "pb-24"}`
           }`}
         >
           <Heading
@@ -190,6 +194,7 @@ export default function OverlapAnalyzer({
               pair={pair}
               isLoading={isLoading}
               serverError={errorMessage}
+              onInvalid={() => setHideExample(true)}
             />
           </div>
         </section>
@@ -202,7 +207,10 @@ export default function OverlapAnalyzer({
             ? `${result.tickerA} and ${result.tickerB} overlap by ${result.weightedOverlap.toFixed(1)}%`
             : ""}
       </p>
-      <div className="relative z-10 mx-auto -mt-28 w-full max-w-[84rem] px-3 sm:px-10">
+      <div
+        hidden={!showsSheet}
+        className="relative z-10 mx-auto -mt-28 w-full max-w-[84rem] px-3 sm:px-10"
+      >
         <div
           ref={sheetRef}
           aria-busy={isLoading}
@@ -243,6 +251,7 @@ export default function OverlapAnalyzer({
                 tickerA={result.tickerA}
                 tickerB={result.tickerB}
                 sectors={result.sectorComparison}
+                problem={result.industryProblem}
               />
             </>
           ) : (

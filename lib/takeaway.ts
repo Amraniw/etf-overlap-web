@@ -10,9 +10,6 @@ type Facts = Pick<
 const ALMOST_NOTHING = 2;
 // Smaller gaps than this are too close to call a difference.
 const CLEAR_GAP = 5;
-// With more than this unclassified, as in most international funds, we can't
-// tell which industry really differs the most.
-const TOO_MUCH_UNKNOWN = 20;
 
 const oneDecimal = (value: number) => `${value.toFixed(1)}%`;
 
@@ -52,12 +49,12 @@ function mainDifference({ tickerA, tickerB, unique, sectorComparison }: Facts): 
 
 function sayGap(tickerA: string, tickerB: string, rows: Facts["sectorComparison"]): string | null {
   const unknown = rows.find(({ sector }) => sector === UNCLASSIFIED);
-  if (unknown && Math.max(unknown.weightA, unknown.weightB) > TOO_MUCH_UNKNOWN) return null;
-
   const [widest] = rows
     .filter(({ sector }) => sector !== UNCLASSIFIED)
     .sort((a, b) => b.difference - a.difference);
-  if (!widest || widest.difference < CLEAR_GAP) return null;
+  // Holdings with no known industry could hide a wider gap than this one.
+  const hidden = unknown ? Math.max(unknown.weightA, unknown.weightB) : 0;
+  if (!widest || widest.difference < Math.max(CLEAR_GAP, hidden)) return null;
   const [more, less] =
     widest.weightA >= widest.weightB
       ? [{ ticker: tickerA, weight: widest.weightA }, { ticker: tickerB, weight: widest.weightB }]

@@ -112,18 +112,26 @@ test.describe("an invalid ticker", () => {
     ["AAPL", /the ticker for Apple, which isn't an ETF/],
     ["ZZZZ", /couldn't find ZZZZ/],
     ["BND", /holds mostly bonds/],
+    ["TQQQ", /plus contracts, such as swaps and futures.*misleading/],
   ] as const) {
     test(`explains ${ticker}`, async ({ page }) => {
       await page.goto("/");
-      await fill(page, ticker, "SPY");
+      await first(page).fill(ticker);
+      await second(page).fill("SPY");
+      await expect(page.getByRole("heading", { name: "SPY and VUG" })).toBeVisible();
+      await compare(page).click();
       await expect(problem(page)).toHaveText(message);
+      await expect(problem(page)).toBeInViewport({ ratio: 1 });
       await expect(page).toHaveURL("/");
+      // The example would look like the answer.
+      await expect(page.getByRole("heading", { name: "SPY and VUG" })).toBeHidden();
     });
   }
 
   test("is explained when it comes from a link", async ({ page }) => {
     await page.goto("/compare/xeqt.to-spy");
     await expect(problem(page)).toHaveText(/trades in Canada/);
+    await expect(page.getByRole("heading", { name: "SPY and VUG" })).toBeHidden();
   });
 
   test("gives a clear page for an address that isn't a pair", async ({ page }) => {
@@ -188,6 +196,18 @@ test("a shared link has a picture, and a title and description of its own", asyn
   const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
   const response = await request.get(new URL(picture!).pathname);
   expect(response.headers()["content-type"]).toBe("image/png");
+});
+
+test("hides the industry chart when too many companies have no known industry", async ({ page }) => {
+  await page.goto("/compare/vt-vxus");
+  await expect(page.getByText(/don't know the industry for 24% of VT and 65% of VXUS/)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Order industries by" })).toHaveCount(0);
+});
+
+test("search engines get a sitemap of working comparisons", async ({ request }) => {
+  expect(await (await request.get("/robots.txt")).text()).toContain("/sitemap.xml");
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toContain("/compare/voo-vti</loc>");
 });
 
 test("respects reduced motion", async ({ page }) => {

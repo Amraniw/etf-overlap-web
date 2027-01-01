@@ -33,6 +33,28 @@ export function parseHeader(xml) {
   };
 }
 
+// How big a contract is, which its market value doesn't say: a swap worth 2% of
+// a fund can stand for 30% of it.
+function parseContract(whole) {
+  const info = whole.match(/<(?:\w+:)?derivativeInfo>([\s\S]*?)<\/(?:\w+:)?derivativeInfo>/)?.[1] ?? "";
+  const number = (tag) => {
+    const value = Number(text(info, tag).replace(/,/g, "") || NaN);
+    return Number.isFinite(value) ? value : null;
+  };
+  return {
+    // FUT, SWP, OPT, FWD and so on.
+    kind: info.match(/derivCat="(\w+)"/)?.[1] ?? "",
+    // DE follows stocks, DFE currencies, DIR interest rates, DCO commodities.
+    market: text(whole, "assetCat") || attribute(whole, "assetConditional", "assetCat"),
+    notional: number("notionalAmt"),
+    currency: info.match(/<(?:\w+:)?notionalAmt>[^<]*<\/(?:\w+:)?notionalAmt>\s*<(?:\w+:)?curCd>(\w+)</)?.[1] ?? "",
+    side: text(info, "payOffProf") || text(info, "writtenOrPur"),
+    option: text(info, "putOrCall"),
+    shares: number("shareNo"),
+    strike: number("exercisePrice"),
+  };
+}
+
 export function parseHoldings(xml) {
   const holdings = [];
   for (const [, whole] of xml.matchAll(
@@ -61,6 +83,7 @@ export function parseHoldings(xml) {
         ? "DERIVATIVE"
         : text(block, "assetCat") || attribute(block, "assetConditional", "assetCat"),
       issuer: text(block, "issuerCat") || attribute(block, "issuerConditional", "issuerCat"),
+      ...(isDerivative && { contract: parseContract(whole) }),
     });
   }
   return holdings;

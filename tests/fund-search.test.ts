@@ -21,6 +21,18 @@ describe("searchFunds", () => {
     expect(find(query)).toEqual(expect.arrayContaining(["SPY", "IVV"]));
   });
 
+  it.each(["S&P 500", "s&p", "s and p 500", "sp500"])("offers the plain S&P 500 funds first for %j", (query) => {
+    expect(find(query, 3)).toEqual(["SPY", "VOO", "IVV"]);
+  });
+
+  it.each(["nasdaq", "Nasdaq 100", "nasdaq-100"])("offers QQQ first for %j", (query) => {
+    expect(find(query)[0]).toBe("QQQ");
+  });
+
+  it("finds VOO by its index as well as its name", () => {
+    expect(find("vanguard s&p 500")).toContain("VOO");
+  });
+
   it("starts with tickers that begin with what was typed", () => {
     expect(find("vo").every((ticker) => ticker.startsWith("VO"))).toBe(true);
   });

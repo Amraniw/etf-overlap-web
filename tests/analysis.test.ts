@@ -10,6 +10,8 @@ function fund(ticker: string, holdings: Array<[string, number]>): EtfProfile {
     source: "",
     total: 100,
     inFunds: 0,
+    inNotes: 0,
+    sellsCalls: false,
     holdings: holdings.map(([id, weight]) => ({ id, symbol: id, description: id, weight, sector: "Energy" })),
     sectors: {},
   };

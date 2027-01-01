@@ -1,4 +1,10 @@
-import { calculateWeightedOverlap, compareSectors, findSharedHoldings, findUniqueHoldings } from "./analysis";
+import {
+  calculateWeightedOverlap,
+  compareSectors,
+  findSharedHoldings,
+  findUniqueHoldings,
+  industryProblem,
+} from "./analysis";
 import { FundError, getEtfProfile } from "./fund-data";
 import { getNotices } from "./notices";
 import { getTakeaway } from "./takeaway";
@@ -20,7 +26,7 @@ export async function compareFunds(tickerA: string, tickerB: string): Promise<Ov
 
   const sharedHoldings = findSharedHoldings(etfA, etfB).sort((a, b) => b.sharedWeight - a.sharedWeight);
   const weightedOverlap = calculateWeightedOverlap(sharedHoldings);
-  const sectorComparison = compareSectors(etfA, etfB);
+  const noIndustries = industryProblem(etfA, etfB);
 
   const facts: Omit<OverlapResult, "takeaway" | "funds" | "notices"> = {
     tickerA: etfA.ticker,
@@ -29,7 +35,8 @@ export async function compareFunds(tickerA: string, tickerB: string): Promise<Ov
     sharedHoldings,
     sharedCount: sharedHoldings.length,
     unique: [findUniqueHoldings(etfA, etfB), findUniqueHoldings(etfB, etfA)],
-    sectorComparison,
+    sectorComparison: noIndustries ? [] : compareSectors(etfA, etfB),
+    industryProblem: noIndustries,
   };
   return {
     ...facts,

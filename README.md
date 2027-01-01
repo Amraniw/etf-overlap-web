@@ -64,8 +64,11 @@ Built with Next.js, React, TypeScript and Tailwind CSS, and hosted on Vercel. Th
 ## Data limitations
 
 - **The holdings are a few months old.** Funds report every quarter and the SEC publishes the reports about two months later. Each result shows its dates and says when the two funds' dates differ.
-- **Only US-listed stock ETFs with at least $100 million in assets**, about 1,480 of them. Bond, gold and crypto funds, funds that mostly hold other funds or contracts, and ETFs listed in Canada and elsewhere are not covered. The site says why when someone asks for one.
-- **Industry groups are our own**, based on SEC industry codes. They differ from the sectors on fund companies' sites. Many companies listed outside the US have no code and show as "Not classified".
+- **Only US-listed stock ETFs with at least $100 million in assets**, about 1,420 of them. Bond, gold and crypto funds, funds that mostly hold other funds, and ETFs listed in Canada and elsewhere are not covered.
+- **Leveraged, inverse and contract-heavy funds get no score.** They follow a market through swaps and futures, so their stocks don't show what they really hold. They are found from the contract sizes in their filings (over 20% of the fund), not from their names. The same goes for funds that bet against stocks (over 20%), borrow heavily, or have less than 80% of their value matched to specific stocks.
+- **Covered-call funds are scored on the stocks they own**, with a note that they can perform differently.
+- **Home-market shares and US receipts (ADRs) of one company count as different.** The effect is small for most broad funds and large for a few, such as EWZ and ILF. The site says why when someone asks for one.
+- **Industry groups are our own**, based on SEC industry codes. They differ from the sectors on fund companies' sites. Many companies listed outside the US have no code. When more than 20% of either fund has none, the comparison is hidden.
 - **The data is refreshed by hand**, so it only gets newer when someone runs the refresh below.
 - The request limit is counted separately on each server, so it is a brake on abuse rather than an exact limit.
 

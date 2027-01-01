@@ -23,6 +23,10 @@ export interface EtfProfile {
   total: number;
   // The part held through other funds.
   inFunds: number;
+  // The part in notes that pay income from options instead of following stocks.
+  inNotes: number;
+  // Covered-call funds and others that sell call options on what they own.
+  sellsCalls: boolean;
   holdings: Holding[];
   sectors: SectorAllocation;
 }
@@ -80,7 +84,10 @@ export interface OverlapResult {
   sharedCount: number;
   // For the first fund, then the second.
   unique: [UniqueHoldings, UniqueHoldings];
+  // Empty when too little of either fund has a known industry.
   sectorComparison: SectorComparisonRow[];
+  // Why there is no industry comparison, when there isn't one.
+  industryProblem: string | null;
   // The result in two or three plain sentences.
   takeaway: string[];
   funds: [FundSource, FundSource];

@@ -132,7 +132,7 @@ export default function OverlapSummary({
         </div>
       </div>
       <p className="sr-only">
-        {tickerA} and {tickerB} share {sharedCount} holdings.
+        {tickerA} and {tickerB} share {sharedCount.toLocaleString("en-US")} holdings.
       </p>
     </section>
   );

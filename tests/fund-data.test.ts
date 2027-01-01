@@ -17,7 +17,7 @@ const fund = (ticker: string, date: string, holdings: unknown[], extra = {}) => 
 const files: Record<string, unknown> = {
   "index.json": {
     funds: { AAA: "AAA Fund", BBB: "BBB Fund", BAD: "Bad Fund" },
-    unavailable: { TINY: "small", COIN: "no-filing", BOND: "bonds" },
+    unavailable: { TINY: "small", COIN: "no-filing", BOND: "bonds", LEV: ["contracts", 38, 262], INV: ["contracts", 0, 300], THIN: ["match", 57] },
     companies: { ACME: "Acme Corp" },
   },
   "securities.json": {
@@ -63,6 +63,9 @@ describe("getEtfProfile", () => {
     ["TINY", "not_covered", /\$100 million/],
     ["COIN", "not_covered", /gold, oil or crypto/],
     ["BOND", "not_covered", /bonds/],
+    ["LEV", "not_covered", /owns stocks worth 38% of its value, plus contracts.*worth 262%.*misleading/],
+    ["INV", "not_covered", /doesn't own stocks.*worth 300%/],
+    ["THIN", "not_covered", /only match 57%.*Below 80%/],
     ["BAD", "bad_data", /damaged/],
     ["../index", "invalid_ticker", /Choose a fund from the list/],
     ["XEQT.TO", "invalid_ticker", /trades in Canada/],

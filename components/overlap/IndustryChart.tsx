@@ -8,6 +8,8 @@ interface IndustryChartProps {
   tickerA: string;
   tickerB: string;
   sectors: SectorComparisonRow[];
+  // Why there is nothing to compare, when there isn't.
+  problem: string | null;
 }
 
 type Order = "size" | "gap";
@@ -33,7 +35,7 @@ function sortRows(rows: SectorComparisonRow[], order: Order) {
   });
 }
 
-export default function IndustryChart({ tickerA, tickerB, sectors }: IndustryChartProps) {
+export default function IndustryChart({ tickerA, tickerB, sectors, problem }: IndustryChartProps) {
   const [order, setOrder] = useState<Order>("size");
   const [chosen, setChosen] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -76,7 +78,9 @@ export default function IndustryChart({ tickerA, tickerB, sectors }: IndustryCha
     return (
       <section>
         <h2 className="type-title text-2xl sm:text-3xl">Industry mix</h2>
-        <p className="mt-8 text-base text-muted">No industry data available for these funds.</p>
+        <p className="mt-3 max-w-[44rem] text-base leading-relaxed text-muted">
+          {problem ?? "No industry data available for these funds."}
+        </p>
       </section>
     );
   }

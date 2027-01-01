@@ -9,6 +9,8 @@ const fund = (ticker: string, weight: number, date = "2026-09-30", inFunds = 0):
   source: "",
   total: 100,
   inFunds,
+  inNotes: 0,
+  sellsCalls: false,
   holdings: [{ id: "US1", symbol: "ONE", description: "One", weight, sector: "Energy" }],
   sectors: {},
 });
@@ -28,6 +30,13 @@ describe("getNotices", () => {
     const notices = getNotices(fund("A", 99), other, now);
     expect(notices).toHaveLength(1);
     expect(notices[0]).toMatch(expected);
+  });
+
+  it("says when a fund sells calls or holds income notes", () => {
+    const calls = getNotices({ ...fund("A", 99), sellsCalls: true }, fund("B", 99), now);
+    expect(calls).toEqual([expect.stringMatching(/^A also sells call options.*perform very differently/)]);
+    const notes = getNotices(fund("A", 99), { ...fund("B", 99), inNotes: 15.4 }, now);
+    expect(notes).toEqual([expect.stringMatching(/^15% of B is in notes/)]);
   });
 
   it("warns when holdings are old", () => {

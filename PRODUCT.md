@@ -37,7 +37,7 @@ Confirmed functionality:
 
 Binding constraints:
 
-- **Free, public data only.** Holdings come from N-PORT reports funds file with the SEC, prepared ahead of time by `scripts/sec` and shipped in `data/`. They are a few months old, so every result shows its holdings date. Covers US stock ETFs with at least $100 million in assets.
+- **Free, public data only.** Holdings come from N-PORT reports funds file with the SEC, prepared ahead of time by `scripts/sec` and shipped in `data/`. They are a few months old, so every result shows its holdings date. Covers US stock ETFs with at least $100 million in assets. Funds whose stocks say little about what they follow (leveraged, inverse, contract-heavy, or under 80% matched) get a plain explanation instead of a score.
 - **No financial advice.** Explain the overlap as facts. Never tell people what to buy, sell or hold.
 - **No sign-up.** Anyone can compare two ETFs straight away, without an account.
 - **Beginner-friendly words.** Plain English throughout; explain any finance term that has to be used.
