@@ -9,6 +9,8 @@ interface MeetingLightProps {
   anchor: string;
   // Selector for the heading above it; the bright crossing always clears it.
   heading: string;
+  // True when the page starts at the form, with no opening screen above it.
+  startFramed?: boolean;
 }
 
 const VERTEX = `
@@ -132,7 +134,7 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
   return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
 }
 
-export default function MeetingLight({ meet, anchor, heading }: MeetingLightProps) {
+export default function MeetingLight({ meet, anchor, heading, startFramed = false }: MeetingLightProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const targetRef = useRef(meet);
   const pausedRef = useRef(false);
@@ -211,7 +213,7 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
       pinned = getComputedStyle(stage).position === "sticky";
       width = Math.max(1, stage.clientWidth);
       height = Math.max(1, stage.clientHeight);
-      unit = pinned ? height : Math.max(1, section.offsetTop);
+      unit = pinned ? height : startFramed ? window.innerHeight : Math.max(1, section.offsetTop);
       wrapperTop = outer.top + scroll;
       travel = pinned ? Math.max(0, outer.height - height) : 0;
       formY = form.top + form.height / 2 - outer.top;
@@ -240,7 +242,9 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
       const aspect = width / unit;
       const startY = formY / unit;
       const centerY = startY - Math.min(scroll, travel) / unit;
-      const pulled = still
+      const pulled = startFramed
+        ? 1
+        : still
         ? 0
         : pinned
           ? smooth(clamp01(scroll / unit / Math.max(0.1, startY - 0.5)))
@@ -377,7 +381,7 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
       stillMotion.removeEventListener("change", schedule);
       redrawRef.current = () => {};
     };
-  }, [anchor, heading]);
+  }, [anchor, heading, startFramed]);
 
   return (
     <>
@@ -390,7 +394,9 @@ export default function MeetingLight({ meet, anchor, heading }: MeetingLightProp
         type="button"
         onClick={() => setPaused((value) => !value)}
         aria-label={paused ? "Play background motion" : "Pause background motion"}
-        className="absolute right-4 top-[calc(100svh-4rem)] z-10 grid size-11 cursor-pointer place-items-center rounded-full bg-night/60 text-white transition-colors duration-200 hover:bg-night motion-reduce:hidden sm:right-9 sm:top-[calc(100svh-5rem)]"
+        className={`absolute right-4 z-10 grid size-11 cursor-pointer place-items-center rounded-full bg-night/60 text-white transition-colors duration-200 hover:bg-night motion-reduce:hidden sm:right-9 ${
+          startFramed ? "bottom-32" : "top-[calc(100svh-4rem)] sm:top-[calc(100svh-5rem)]"
+        }`}
       >
         <svg viewBox="0 0 16 16" className="size-4" fill="currentColor" aria-hidden="true">
           {paused ? (

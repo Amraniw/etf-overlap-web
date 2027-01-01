@@ -5,6 +5,8 @@ import { normalizeTicker, tickerProblem } from "@/lib/ticker";
 
 interface TickerFormProps {
   onSubmit: (tickerA: string, tickerB: string) => void;
+  // The comparison being shown, so the boxes always match it.
+  pair?: [string, string] | null;
   isLoading?: boolean;
   // Why the last comparison failed. A problem with what was just typed replaces it.
   serverError?: string | null;
@@ -16,10 +18,24 @@ const EXAMPLE_PAIRS: Array<[string, string]> = [
   ["ARKK", "SPY"],
 ];
 
-export default function TickerForm({ onSubmit, isLoading = false, serverError = null }: TickerFormProps) {
-  const [tickerA, setTickerA] = useState("");
-  const [tickerB, setTickerB] = useState("");
+export default function TickerForm({
+  onSubmit,
+  pair = null,
+  isLoading = false,
+  serverError = null,
+}: TickerFormProps) {
+  const [tickerA, setTickerA] = useState(pair?.[0] ?? "");
+  const [tickerB, setTickerB] = useState(pair?.[1] ?? "");
   const [error, setError] = useState<{ message: string; fields: Array<"a" | "b"> } | null>(null);
+
+  const shownPair = pair?.join("-") ?? "";
+  const [lastPair, setLastPair] = useState(shownPair);
+  if (shownPair !== lastPair) {
+    setLastPair(shownPair);
+    setTickerA(pair?.[0] ?? "");
+    setTickerB(pair?.[1] ?? "");
+    setError(null);
+  }
 
   const message = error?.message ?? serverError;
 
@@ -152,15 +168,15 @@ export default function TickerForm({ onSubmit, isLoading = false, serverError = 
         <span className="w-full text-center text-sm text-white sm:mr-1 sm:w-auto sm:text-base">
           Try a pair
         </span>
-        {EXAMPLE_PAIRS.map((pair) => (
+        {EXAMPLE_PAIRS.map((example) => (
           <button
-            key={pair.join("-")}
+            key={example.join("-")}
             type="button"
-            onClick={() => runExample(pair)}
+            onClick={() => runExample(example)}
             aria-disabled={isLoading}
             className="cursor-pointer rounded-full bg-night/60 px-3.5 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-night aria-disabled:cursor-progress aria-disabled:opacity-60 sm:px-4 sm:text-base"
           >
-            {pair[0]} vs {pair[1]}
+            {example[0]} vs {example[1]}
           </button>
         ))}
       </div>

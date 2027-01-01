@@ -1,5 +1,5 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { useEffect, type Ref } from "react";
+import { useEffect, type ReactNode, type Ref } from "react";
 
 interface OverlapSummaryProps {
   tickerA: string;
@@ -8,6 +8,8 @@ interface OverlapSummaryProps {
   sharedCount: number;
   // Says where the figures come from when they are not the visitor's own.
   note?: string;
+  // Shown across from the heading.
+  action?: ReactNode;
   // Receives focus when a new result arrives.
   headingRef?: Ref<HTMLHeadingElement>;
 }
@@ -38,6 +40,7 @@ export default function OverlapSummary({
   weightedOverlap,
   sharedCount,
   note,
+  action,
   headingRef,
 }: OverlapSummaryProps) {
   const percent = Math.min(100, Math.max(0, weightedOverlap));
@@ -80,11 +83,12 @@ export default function OverlapSummary({
 
   return (
     <section aria-label={`${tickerA} and ${tickerB} overlap`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
         <h2 ref={headingRef} tabIndex={-1} className="type-title text-2xl outline-none sm:text-3xl">
           {tickerA} and {tickerB}
         </h2>
         {note && <p className="text-sm text-muted sm:text-base">{note}</p>}
+        {action}
       </div>
 
       <div className="mt-6 grid gap-x-16 gap-y-10 sm:mt-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-end">

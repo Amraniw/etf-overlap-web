@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Onest } from "next/font/google";
+import { HOME_TITLE } from "@/lib/pair";
 import "./globals.css";
 
 const onest = Onest({
@@ -8,7 +9,13 @@ const onest = Onest({
 });
 
 export const metadata: Metadata = {
-  title: "ETF Overlap Analyzer",
+  // Vercel sets this to the site's own address. Shared links need it in full.
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000"
+  ),
+  title: HOME_TITLE,
   description:
     "Compare two ETFs to see shared holdings, industry differences, and diversification insights.",
 };

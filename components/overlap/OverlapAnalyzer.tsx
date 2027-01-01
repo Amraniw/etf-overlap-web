@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { HOME_TITLE, pairFromPath, pairPath, pairTitle } from "@/lib/pair";
 import type { OverlapResult } from "@/lib/types";
+import CopyLink from "./CopyLink";
 import DataNotes from "./DataNotes";
 import ExampleResult, { type ExampleData } from "./ExampleResult";
 import IndustryChart from "./IndustryChart";
@@ -11,8 +14,6 @@ import OverlapSummary from "./OverlapSummary";
 import ResultSkeleton from "./ResultSkeleton";
 import SharedHoldingsTable from "./SharedHoldingsTable";
 import TickerForm from "./TickerForm";
-
-type Status = "idle" | "loading" | "success" | "error";
 
 const REQUEST_TIMEOUT_MS = 20_000;
 // Most answers arrive sooner than this. Showing placeholders for a moment would
@@ -25,33 +26,61 @@ interface ApiErrorBody {
 
 interface OverlapAnalyzerProps {
   // The opening screen, shown above the form.
-  children: ReactNode;
+  children?: ReactNode;
   // A real comparison, shown until the visitor runs their own.
   example: ExampleData;
+  // Set when the page was opened at a comparison's own address.
+  initialResult?: OverlapResult;
+  initialError?: string;
 }
 
-export default function OverlapAnalyzer({ children, example }: OverlapAnalyzerProps) {
-  const [status, setStatus] = useState<Status>("idle");
-  const [result, setResult] = useState<OverlapResult | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [pair, setPair] = useState<[string, string] | null>(null);
+export default function OverlapAnalyzer({
+  children,
+  example,
+  initialResult,
+  initialError,
+}: OverlapAnalyzerProps) {
+  // The address decides what is shown, so links, reloads and the back button
+  // all agree. Results already fetched are kept by address.
+  const pathname = usePathname();
+  const pair = pairFromPath(pathname);
+  const [results, setResults] = useState<Record<string, OverlapResult>>(() =>
+    initialResult ? { [pairPath(initialResult.tickerA, initialResult.tickerB)]: initialResult } : {}
+  );
+  const [failure, setFailure] = useState<{ path: string; message: string } | null>(
+    initialError ? { path: pathname, message: initialError } : null
+  );
+  const [loadingPair, setLoadingPair] = useState<[string, string] | null>(null);
   const [isSlow, setIsSlow] = useState(false);
+  const revealRef = useRef(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // Bring a new result into view and move focus to it, so the answer is the
-  // next thing anyone sees, hears or tabs from.
+  const result = results[pathname] ?? null;
+  const errorMessage = failure?.path === pathname ? failure.message : null;
+  const isLoading = loadingPair !== null;
+  const hasOpening = Boolean(children);
+
+  // Bring a result someone asked for into view and move focus to it, so the
+  // answer is the next thing they see, hear or tab from. Opening a link or
+  // going back leaves the page where the browser put it.
   useEffect(() => {
-    if (!result) return;
+    if (!result || !revealRef.current) return;
+    revealRef.current = false;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     headingRef.current?.focus({ preventScroll: true });
     sheetRef.current?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth" });
   }, [result]);
 
-  async function handleSubmit(tickerA: string, tickerB: string) {
-    setStatus("loading");
-    setErrorMessage(null);
-    setPair([tickerA, tickerB]);
+  useEffect(() => {
+    if (result) document.title = pairTitle(result.tickerA, result.tickerB, result.weightedOverlap);
+    else if (pathname === "/") document.title = HOME_TITLE;
+  }, [result, pathname]);
+
+  const compare = useCallback(async (tickerA: string, tickerB: string) => {
+    const from = window.location.pathname;
+    setLoadingPair([tickerA, tickerB]);
+    setFailure(null);
     const slowTimer = setTimeout(() => setIsSlow(true), SHOW_PLACEHOLDERS_AFTER_MS);
 
     try {
@@ -69,64 +98,85 @@ export default function OverlapAnalyzer({ children, example }: OverlapAnalyzerPr
           "error" in data && data.error
             ? data.error
             : "Something went wrong while comparing these ETFs.";
-        setStatus("error");
-        setErrorMessage(message);
+        revealRef.current = false;
+        setFailure({ path: from, message });
         return;
       }
 
-      setResult(data as OverlapResult);
-      setStatus("success");
+      const path = pairPath(tickerA, tickerB);
+      setResults((known) => ({ ...known, [path]: data as OverlapResult }));
+      if (path !== window.location.pathname) window.history.pushState(null, "", path);
     } catch (error) {
       const timedOut = error instanceof DOMException && error.name === "TimeoutError";
-      setStatus("error");
-      setErrorMessage(
-        timedOut
+      revealRef.current = false;
+      setFailure({
+        path: from,
+        message: timedOut
           ? "This is taking longer than it should. Please try again."
-          : "Couldn't reach the server. Check your connection and try again."
-      );
+          : "Couldn't reach the server. Check your connection and try again.",
+      });
     } finally {
       clearTimeout(slowTimer);
       setIsSlow(false);
+      setLoadingPair(null);
     }
+  }, []);
+
+  function handleSubmit(tickerA: string, tickerB: string) {
+    revealRef.current = true;
+    void compare(tickerA, tickerB);
   }
 
-  const isLoading = status === "loading";
+  // Going forward to a comparison after a reload: the address is known but its
+  // result is not.
+  const missing = pair && !result && !errorMessage && !isLoading ? pathname : null;
+  useEffect(() => {
+    const wanted = missing && pairFromPath(missing);
+    if (!wanted) return;
+    const timer = setTimeout(() => void compare(...wanted));
+    return () => clearTimeout(timer);
+  }, [missing, compare]);
+
   // The discs rest partly met, draw together while comparing, and settle at
   // the overlap that was measured.
-  const meet = isLoading
-    ? 1
-    : status === "success" && result
-      ? Math.min(1, result.weightedOverlap / 100)
-      : 0.55;
+  const meet = isLoading ? 1 : result ? Math.min(1, result.weightedOverlap / 100) : 0.55;
+  const Heading = hasOpening ? "h2" : "h1";
 
   return (
     <>
       <div className="on-night relative isolate text-white">
-        <MeetingLight meet={meet} anchor="#ticker-fields" heading="#compare-title" />
+        <MeetingLight meet={meet} anchor="#ticker-fields" heading="#compare-title" startFramed={!hasOpening} />
         {children}
         <section
           id="compare"
           aria-labelledby="compare-title"
-          className="flex min-h-[92svh] scroll-mt-0 flex-col justify-center px-5 pb-52 pt-24 sm:px-10"
+          className={`flex scroll-mt-0 flex-col justify-center px-5 sm:px-10 ${
+            hasOpening ? "min-h-[92svh] pb-52 pt-24" : "pb-48 pt-32 sm:pt-36"
+          }`}
         >
-          <h2
+          <Heading
             id="compare-title"
-            className="type-hero mx-auto max-w-[18ch] text-center text-4xl sm:text-5xl lg:text-6xl"
+            className={`type-hero mx-auto text-center text-4xl sm:text-5xl ${
+              hasOpening ? "max-w-[18ch] lg:text-6xl" : ""
+            }`}
           >
-            Which two ETFs do you want to compare?
-          </h2>
+            {!hasOpening && result
+              ? `How much do ${result.tickerA} and ${result.tickerB} overlap?`
+              : "Which two ETFs do you want to compare?"}
+          </Heading>
           <div className="mx-auto mt-10 max-w-[60rem] md:mt-12">
             <TickerForm
               onSubmit={handleSubmit}
+              pair={pair}
               isLoading={isLoading}
-              serverError={status === "error" ? errorMessage : null}
+              serverError={errorMessage}
             />
           </div>
         </section>
       </div>
 
       <p role="status" className="sr-only">
-        {isLoading && pair ? `Comparing ${pair[0]} and ${pair[1]}` : ""}
+        {loadingPair ? `Comparing ${loadingPair[0]} and ${loadingPair[1]}` : ""}
       </p>
       <div className="relative mx-auto -mt-28 w-full max-w-[84rem] px-3 sm:px-10">
         <div
@@ -136,9 +186,9 @@ export default function OverlapAnalyzer({ children, example }: OverlapAnalyzerPr
             isLoading && !isSlow ? "[&>*]:opacity-40" : ""
           }`}
         >
-          {isSlow && pair ? (
-            <ResultSkeleton tickerA={pair[0]} tickerB={pair[1]} />
-          ) : result && status !== "error" ? (
+          {isSlow && loadingPair ? (
+            <ResultSkeleton tickerA={loadingPair[0]} tickerB={loadingPair[1]} />
+          ) : result ? (
             <>
               <OverlapSummary
                 key={`${result.tickerA}-${result.tickerB}`}
@@ -146,6 +196,7 @@ export default function OverlapAnalyzer({ children, example }: OverlapAnalyzerPr
                 tickerB={result.tickerB}
                 weightedOverlap={result.weightedOverlap}
                 sharedCount={result.sharedHoldings.length}
+                action={<CopyLink key={pathname} />}
                 headingRef={headingRef}
               />
               <DataNotes funds={result.funds} notices={result.notices} />

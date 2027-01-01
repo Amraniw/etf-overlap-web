@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  calculateWeightedOverlap,
-  compareSectors,
-  findSharedHoldings,
-  generateInsights,
-} from "@/lib/analysis";
-import { FundError, getEtfProfile, type FundErrorKind } from "@/lib/fund-data";
-import { getNotices } from "@/lib/notices";
+import { compareFunds } from "@/lib/compare";
+import { FundError, type FundErrorKind } from "@/lib/fund-data";
 import { secondsToWait } from "@/lib/rate-limit";
-import type { EtfProfile, FundSource, OverlapResult } from "@/lib/types";
 
 const ERROR_STATUS: Record<FundErrorKind, number> = {
   invalid_ticker: 400,
@@ -20,13 +13,6 @@ const ERROR_STATUS: Record<FundErrorKind, number> = {
 
 const fail = (error: string, status: number, headers?: HeadersInit) =>
   NextResponse.json({ error }, { status, headers });
-
-const sourceOf = ({ ticker, name, date, source }: EtfProfile): FundSource => ({
-  ticker,
-  name,
-  date,
-  source,
-});
 
 export async function POST(request: NextRequest) {
   // Vercel sets this header itself, so a visitor can't fake it there.
@@ -50,10 +36,8 @@ export async function POST(request: NextRequest) {
     return fail("Both tickerA and tickerB are required.", 400);
   }
 
-  let etfA: EtfProfile;
-  let etfB: EtfProfile;
   try {
-    [etfA, etfB] = await Promise.all([getEtfProfile(tickerA), getEtfProfile(tickerB)]);
+    return NextResponse.json(await compareFunds(tickerA, tickerB));
   } catch (error) {
     if (error instanceof FundError) {
       if (error.kind === "bad_data") console.error("Damaged fund data:", error.ticker);
@@ -62,31 +46,4 @@ export async function POST(request: NextRequest) {
     console.error("Overlap request failed:", error);
     return fail("Something went wrong on our side. Please try again in a minute.", 500);
   }
-
-  if (etfA.ticker === etfB.ticker) {
-    return fail("Enter two different tickers to compare.", 400);
-  }
-
-  const sharedHoldings = findSharedHoldings(etfA, etfB);
-  const weightedOverlap = calculateWeightedOverlap(sharedHoldings);
-  const sectorComparison = compareSectors(etfA, etfB);
-
-  const result: OverlapResult = {
-    tickerA: etfA.ticker,
-    tickerB: etfB.ticker,
-    weightedOverlap,
-    sharedHoldings,
-    sectorComparison,
-    insights: generateInsights(
-      etfA.ticker,
-      etfB.ticker,
-      weightedOverlap,
-      sharedHoldings,
-      sectorComparison
-    ),
-    funds: [sourceOf(etfA), sourceOf(etfB)],
-    notices: getNotices(etfA, etfB),
-  };
-
-  return NextResponse.json(result);
 }

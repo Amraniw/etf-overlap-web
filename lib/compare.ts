@@ -1,0 +1,40 @@
+import { calculateWeightedOverlap, compareSectors, findSharedHoldings, generateInsights } from "./analysis";
+import { FundError, getEtfProfile } from "./fund-data";
+import { getNotices } from "./notices";
+import type { EtfProfile, FundSource, OverlapResult } from "./types";
+
+const sourceOf = ({ ticker, name, date, source }: EtfProfile): FundSource => ({
+  ticker,
+  name,
+  date,
+  source,
+});
+
+// The whole comparison. Throws a FundError when either fund can't be used.
+export async function compareFunds(tickerA: string, tickerB: string): Promise<OverlapResult> {
+  const [etfA, etfB] = await Promise.all([getEtfProfile(tickerA), getEtfProfile(tickerB)]);
+  if (etfA.ticker === etfB.ticker) {
+    throw new FundError("invalid_ticker", etfA.ticker, "Enter two different tickers to compare.");
+  }
+
+  const sharedHoldings = findSharedHoldings(etfA, etfB).sort((a, b) => b.sharedWeight - a.sharedWeight);
+  const weightedOverlap = calculateWeightedOverlap(sharedHoldings);
+  const sectorComparison = compareSectors(etfA, etfB);
+
+  return {
+    tickerA: etfA.ticker,
+    tickerB: etfB.ticker,
+    weightedOverlap,
+    sharedHoldings,
+    sectorComparison,
+    insights: generateInsights(
+      etfA.ticker,
+      etfB.ticker,
+      weightedOverlap,
+      sharedHoldings,
+      sectorComparison
+    ),
+    funds: [sourceOf(etfA), sourceOf(etfB)],
+    notices: getNotices(etfA, etfB),
+  };
+}
