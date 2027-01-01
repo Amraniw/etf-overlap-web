@@ -24,6 +24,36 @@ interface ApiErrorBody {
   error?: string;
 }
 
+// Never throws: a failure comes back as a message to show.
+async function requestComparison(
+  tickerA: string,
+  tickerB: string
+): Promise<{ result: OverlapResult } | { message: string }> {
+  try {
+    const response = await fetch("/api/overlap", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tickerA, tickerB }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    const data = (await response.json()) as OverlapResult | ApiErrorBody;
+    if (response.ok) return { result: data as OverlapResult };
+    return {
+      message:
+        "error" in data && data.error
+          ? data.error
+          : "Something went wrong while comparing these ETFs.",
+    };
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    return {
+      message: timedOut
+        ? "This is taking longer than it should. Please try again."
+        : "Couldn't reach the server. Check your connection and try again.",
+    };
+  }
+}
+
 interface OverlapAnalyzerProps {
   // The opening screen, shown above the form.
   children?: ReactNode;
@@ -86,38 +116,17 @@ export default function OverlapAnalyzer({
     const slowTimer = setTimeout(() => setIsSlow(true), SHOW_PLACEHOLDERS_AFTER_MS);
 
     try {
-      const response = await fetch("/api/overlap", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tickerA, tickerB }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-
-      const data = (await response.json()) as OverlapResult | ApiErrorBody;
-
-      if (!response.ok) {
-        const message =
-          "error" in data && data.error
-            ? data.error
-            : "Something went wrong while comparing these ETFs.";
+      const answer = await requestComparison(tickerA, tickerB);
+      if ("message" in answer) {
         revealRef.current = false;
-        setFailure({ path: from, message });
+        setFailure({ path: from, message: answer.message });
         return;
       }
 
       const path = pairPath(tickerA, tickerB);
       setAsked(path);
-      setResults((known) => ({ ...known, [path]: data as OverlapResult }));
+      setResults((known) => ({ ...known, [path]: answer.result }));
       if (path !== window.location.pathname) window.history.pushState(null, "", path);
-    } catch (error) {
-      const timedOut = error instanceof DOMException && error.name === "TimeoutError";
-      revealRef.current = false;
-      setFailure({
-        path: from,
-        message: timedOut
-          ? "This is taking longer than it should. Please try again."
-          : "Couldn't reach the server. Check your connection and try again.",
-      });
     } finally {
       clearTimeout(slowTimer);
       setIsSlow(false);
@@ -128,6 +137,14 @@ export default function OverlapAnalyzer({
   function handleSubmit(tickerA: string, tickerB: string) {
     revealRef.current = true;
     void compare(tickerA, tickerB);
+  }
+
+  // Returns what went wrong, if anything.
+  async function loadAllShared({ tickerA, tickerB }: OverlapResult): Promise<string | null> {
+    const answer = await requestComparison(tickerA, tickerB);
+    if ("message" in answer) return answer.message;
+    setResults((known) => ({ ...known, [pairPath(tickerA, tickerB)]: answer.result }));
+    return null;
   }
 
   // Going forward to a comparison after a reload: the address is known but its
@@ -202,7 +219,7 @@ export default function OverlapAnalyzer({
                 tickerA={result.tickerA}
                 tickerB={result.tickerB}
                 weightedOverlap={result.weightedOverlap}
-                sharedCount={result.sharedHoldings.length}
+                sharedCount={result.sharedCount}
                 takeaway={result.takeaway}
                 countUp={asked === pathname}
                 action={<CopyLink key={pathname} />}
@@ -214,7 +231,8 @@ export default function OverlapAnalyzer({
                 tickerA={result.tickerA}
                 tickerB={result.tickerB}
                 holdings={result.sharedHoldings}
-                total={result.sharedHoldings.length}
+                total={result.sharedCount}
+                loadAll={() => loadAllShared(result)}
               />
               <UniqueHoldings
                 tickers={[result.tickerA, result.tickerB]}

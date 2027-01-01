@@ -15,7 +15,7 @@ async function getExample(): Promise<ExampleData> {
   return {
     ...EXAMPLE,
     weightedOverlap: result.weightedOverlap,
-    sharedCount: result.sharedHoldings.length,
+    sharedCount: result.sharedCount,
     takeaway: result.takeaway,
     topHoldings: result.sharedHoldings.slice(0, 4),
     date: a.date,

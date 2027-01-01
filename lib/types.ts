@@ -75,7 +75,9 @@ export interface OverlapResult {
   tickerA: string;
   tickerB: string;
   weightedOverlap: number;
+  // Largest first. Pages for very large pairs start with only some of them.
   sharedHoldings: SharedHolding[];
+  sharedCount: number;
   // For the first fund, then the second.
   unique: [UniqueHoldings, UniqueHoldings];
   sectorComparison: SectorComparisonRow[];

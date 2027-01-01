@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import SitePage from "@/components/SitePage";
 import { pairPath, pairTitle } from "@/lib/pair";
+import type { OverlapResult } from "@/lib/types";
 import { loadPair } from "./load";
 
 type Props = PageProps<"/compare/[pair]">;
@@ -26,6 +27,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// Two world funds share thousands of holdings, which would slow the page down
+// on a phone. Those start with the largest, and the rest load on request.
+const SEND_ALL_UP_TO = 1000;
+const FIRST_SENT = 100;
+
+function lighten(result: OverlapResult): OverlapResult {
+  return result.sharedCount > SEND_ALL_UP_TO
+    ? { ...result, sharedHoldings: result.sharedHoldings.slice(0, FIRST_SENT) }
+    : result;
+}
+
 export default async function ComparePage({ params }: Props) {
   const { pair } = await params;
   const loaded = await loadPair(pair);
@@ -34,5 +46,5 @@ export default async function ComparePage({ params }: Props) {
 
   const path = pairPath(loaded.result.tickerA, loaded.result.tickerB);
   if (path !== `/compare/${pair}`) permanentRedirect(path);
-  return <SitePage initialResult={loaded.result} />;
+  return <SitePage initialResult={lighten(loaded.result)} />;
 }

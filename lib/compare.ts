@@ -27,6 +27,7 @@ export async function compareFunds(tickerA: string, tickerB: string): Promise<Ov
     tickerB: etfB.ticker,
     weightedOverlap,
     sharedHoldings,
+    sharedCount: sharedHoldings.length,
     unique: [findUniqueHoldings(etfA, etfB), findUniqueHoldings(etfB, etfA)],
     sectorComparison,
   };

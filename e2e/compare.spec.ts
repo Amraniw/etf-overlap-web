@@ -63,6 +63,20 @@ test.describe("a successful comparison", () => {
   });
 });
 
+test("a very large pair loads the rest of its holdings on request", async ({ page }) => {
+  await page.goto("/compare/vt-vxus");
+  await expect(page.getByText(/^Showing 10 of \d,\d{3}$/)).toBeVisible();
+  await page.route("**/api/overlap", (route) => route.abort());
+  await page.getByRole("button", { name: "Show 1,000 more" }).click();
+  await expect(page.getByText(/Couldn't reach the server/)).toBeVisible();
+
+  await page.unroute("**/api/overlap");
+  const list = page.getByRole("group", { name: "Shared holdings" });
+  await page.getByRole("searchbox", { name: "Search shared holdings" }).fill("geberit");
+  await expect(list.locator("tbody tr")).toHaveCount(1);
+  await expect(page.getByText(/Couldn't reach the server/)).toHaveCount(0);
+});
+
 test.describe("searching for a fund", () => {
   test("works by name with the keyboard alone", async ({ page }) => {
     await page.goto("/");

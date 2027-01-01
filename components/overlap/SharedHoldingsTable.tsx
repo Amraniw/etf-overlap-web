@@ -9,6 +9,9 @@ interface SharedHoldingsTableProps {
   holdings: SharedHolding[];
   // How many holdings the two funds share in all; `holdings` may be a subset.
   total: number;
+  // Fetches the holdings left out of a very large list. Returns what went
+  // wrong, if anything. Without it the list can't be explored.
+  loadAll?: () => Promise<string | null>;
 }
 
 const FIRST_ROWS = 10;
@@ -24,12 +27,15 @@ export default function SharedHoldingsTable({
   tickerB,
   holdings,
   total,
+  loadAll,
 }: SharedHoldingsTableProps) {
   const searchId = useId();
   const tableId = useId();
   const sectionRef = useRef<HTMLElement>(null);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(FIRST_ROWS);
+  const [isLoading, setIsLoading] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   const sorted = useMemo(
     () => [...holdings].sort((a, b) => b.sharedWeight - a.sharedWeight),
@@ -43,10 +49,31 @@ export default function SharedHoldingsTable({
       )
     : sorted;
   const topHoldings = found.slice(0, limit);
-  const hidden = found.length - topHoldings.length;
-  // The example only comes with its first few rows.
   const isComplete = holdings.length === total;
-  const canExplore = isComplete && total > FIRST_ROWS;
+  // The example only comes with its first few rows.
+  const canExplore = total > FIRST_ROWS && (isComplete || Boolean(loadAll));
+  const hidden = (wanted ? found.length : total) - topHoldings.length;
+  const all = hidden + topHoldings.length;
+
+  async function complete(): Promise<boolean> {
+    if (isComplete || !loadAll) return true;
+    if (isLoading) return false;
+    setIsLoading(true);
+    const message = await loadAll();
+    setIsLoading(false);
+    setProblem(message);
+    return message === null;
+  }
+
+  async function toggle() {
+    if (hidden === 0) {
+      setLimit(FIRST_ROWS);
+      // The button was at the end of a long list that is now gone.
+      sectionRef.current?.scrollIntoView({ behavior: "instant" });
+    } else if (await complete()) {
+      setLimit(limit === FIRST_ROWS ? MORE_ROWS : limit + MORE_ROWS);
+    }
+  }
 
   const maxSharedWeight = sorted.slice(0, 1).reduce(
     (max, holding) => Math.max(max, holding.sharedWeight),
@@ -59,7 +86,9 @@ export default function SharedHoldingsTable({
         <h2 className="type-title text-2xl sm:text-3xl">Shared holdings</h2>
         {total > 0 && (
           <p role="status" className="text-base text-muted">
-            {wanted
+            {isLoading
+              ? "Loading every shared holding…"
+              : wanted
               ? `${count(found.length)} of ${count(total)} match`
               : `Showing ${count(topHoldings.length)} of ${count(total)}`}
           </p>
@@ -79,6 +108,7 @@ export default function SharedHoldingsTable({
             id={searchId}
             type="search"
             value={query}
+            onFocus={() => void complete()}
             onChange={(event) => setQuery(event.target.value)}
             autoComplete="off"
             spellCheck={false}
@@ -92,7 +122,7 @@ export default function SharedHoldingsTable({
         <p className="mt-8 text-base text-muted">
           {tickerA} and {tickerB} have no overlapping holdings.
         </p>
-      ) : found.length === 0 ? (
+      ) : found.length === 0 && !isComplete ? null : found.length === 0 ? (
         <p className="mt-8 text-base text-muted">
           {tickerA} and {tickerB} don&apos;t share a holding called “{query.trim()}”.
         </p>
@@ -162,26 +192,25 @@ export default function SharedHoldingsTable({
         </div>
       )}
 
+      {problem && (
+        <p role="alert" className="mt-6 text-base font-medium text-danger">
+          {problem}
+        </p>
+      )}
+
       {canExplore && (hidden > 0 || (!wanted && limit > FIRST_ROWS)) && (
         <button
           type="button"
           aria-controls={tableId}
           aria-expanded={limit > FIRST_ROWS}
-          onClick={() => {
-            if (hidden > 0) {
-              setLimit(limit === FIRST_ROWS ? MORE_ROWS : limit + MORE_ROWS);
-            } else {
-              setLimit(FIRST_ROWS);
-              // The button was at the end of a long list that is now gone.
-              sectionRef.current?.scrollIntoView({ behavior: "instant" });
-            }
-          }}
+          onClick={() => void toggle()}
+          aria-disabled={isLoading}
           className="mt-6 cursor-pointer rounded-full bg-ground px-5 py-3 text-base font-medium transition-colors duration-200 hover:bg-line"
         >
           {hidden === 0
             ? "Show fewer"
-            : hidden + topHoldings.length <= MORE_ROWS
-              ? `Show all ${count(found.length)}`
+            : all <= MORE_ROWS
+              ? `Show all ${count(all)}`
               : `Show ${count(Math.min(MORE_ROWS, hidden))} more`}
         </button>
       )}
