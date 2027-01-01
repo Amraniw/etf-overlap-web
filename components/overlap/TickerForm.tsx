@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { normalizeTicker, tickerProblem } from "@/lib/ticker";
 import FundField from "./FundField";
 
@@ -44,6 +44,12 @@ export default function TickerForm({
   const inputA = useRef<HTMLInputElement>(null);
   const inputB = useRef<HTMLInputElement>(null);
 
+  // On a slow connection people type before the page is ready. Keep that text.
+  useEffect(() => {
+    if (inputA.current?.value) setTickerA(inputA.current.value);
+    if (inputB.current?.value) setTickerB(inputB.current.value);
+  }, []);
+
   function compare(rawA: string, rawB: string) {
     if (isLoading) return;
 
@@ -85,12 +91,14 @@ export default function TickerForm({
 
   // Nothing is truly disabled while comparing: that would drop keyboard focus.
   return (
-    <form onSubmit={handleSubmit} className="w-full scroll-mt-4">
+    // The address is for a press of Compare before the page is ready.
+    <form action="/compare" onSubmit={handleSubmit} className="w-full scroll-mt-4">
       <div
         id="ticker-fields"
         className="relative grid grid-cols-2 rounded-[1.75rem] bg-surface text-ink shadow-form has-[input:focus]:ring-2 has-[input:focus]:ring-[#8ea6f2] md:grid-cols-[1fr_1fr_auto] md:rounded-full"
       >
         <FundField
+          name="a"
           label="First ETF"
           value={tickerA}
           onChange={setTickerA}
@@ -101,6 +109,7 @@ export default function TickerForm({
           className="rounded-tl-[1.75rem] md:rounded-l-full"
         />
         <FundField
+          name="b"
           label="Second ETF"
           value={tickerB}
           onChange={setTickerB}

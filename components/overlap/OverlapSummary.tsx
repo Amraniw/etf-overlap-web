@@ -1,5 +1,4 @@
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
-import { useEffect, type ReactNode, type Ref } from "react";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
 
 interface OverlapSummaryProps {
   tickerA: string;
@@ -8,6 +7,9 @@ interface OverlapSummaryProps {
   sharedCount: number;
   // The result in a few plain sentences.
   takeaway: string[];
+  // Counts up from zero, for a result someone just asked for. Otherwise the
+  // score is complete from the start, even before the page has loaded fully.
+  countUp?: boolean;
   // Says where the figures come from when they are not the visitor's own.
   note?: string;
   // Shown across from the heading.
@@ -35,12 +37,39 @@ const TONE_MEANING: Record<OverlapTone, string> = {
   danger: "High means 50% or more.",
 };
 
+const COUNT_MS = 1400;
+
+function useCountUp(goal: number, enabled: boolean): number {
+  const [moving, setMoving] = useState(
+    () => enabled && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    if (!moving) return;
+    let frame = 0;
+    let start = 0;
+    const step = (now: number) => {
+      start ||= now;
+      const t = Math.min(1, (now - start) / COUNT_MS);
+      setValue(goal * (1 - Math.pow(1 - t, 4)));
+      if (t < 1) frame = requestAnimationFrame(step);
+      else setMoving(false);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [goal, moving]);
+
+  return moving ? value : goal;
+}
+
 export default function OverlapSummary({
   tickerA,
   tickerB,
   weightedOverlap,
   sharedCount,
   takeaway,
+  countUp = false,
   note,
   action,
   headingRef,
@@ -49,32 +78,11 @@ export default function OverlapSummary({
   const { tone, label } = classifyOverlap(percent);
 
   // One value drives both the number and the bars, so they always agree.
-  // The example is complete from the start; only a fresh result counts up.
-  const isExample = Boolean(note);
-  const shown = useMotionValue(isExample ? percent : 0);
-  const shownText = useTransform(shown, (latest) => latest.toFixed(1));
+  const shown = useCountUp(percent, countUp);
   // Both bars are the same length and together span the full width, so when
   // they share a fraction p each one is 1 / (2 - p) of that width.
-  const barWidth = useTransform(shown, (latest) => `${100 / (2 - latest / 100)}%`);
-  const sharedWidth = useTransform(shown, (latest) => `${latest / (2 - latest / 100)}%`);
-  const sharedLeft = useTransform(
-    shown,
-    (latest) => `${100 - 100 / (2 - latest / 100)}%`
-  );
-
-  const reduceMotion = useReducedMotion();
-  useEffect(() => {
-    if (reduceMotion || isExample) {
-      shown.set(percent);
-      return;
-    }
-    const controls = animate(shown, percent, {
-      duration: 1.4,
-      delay: 0.2,
-      ease: [0.16, 1, 0.3, 1],
-    });
-    return controls.stop;
-  }, [shown, percent, reduceMotion, isExample]);
+  const barWidth = 100 / (2 - shown / 100);
+  const sharedWidth = (shown / 100) * barWidth;
 
   return (
     <section aria-label={`${tickerA} and ${tickerB} overlap`}>
@@ -93,7 +101,7 @@ export default function OverlapSummary({
             {percent.toFixed(1)}%
           </span>
           <span className="absolute left-0 top-0 whitespace-nowrap" aria-hidden="true">
-            <motion.span>{shownText}</motion.span>%
+            {shown.toFixed(1)}%
           </span>
           <span className="sr-only">{percent.toFixed(1)}% overlap</span>
         </p>
@@ -110,11 +118,11 @@ export default function OverlapSummary({
 
       <div className="mt-10 sm:mt-12" aria-hidden="true">
         <div className="relative h-5 overflow-hidden rounded-full sm:h-6">
-          <motion.div className="absolute inset-y-0 left-0 bg-fund-a" style={{ width: barWidth }} />
-          <motion.div className="absolute inset-y-0 right-0 bg-fund-b" style={{ width: barWidth }} />
-          <motion.div
+          <div className="absolute inset-y-0 left-0 bg-fund-a" style={{ width: `${barWidth}%` }} />
+          <div className="absolute inset-y-0 right-0 bg-fund-b" style={{ width: `${barWidth}%` }} />
+          <div
             className="absolute inset-y-0 bg-shared"
-            style={{ left: sharedLeft, width: sharedWidth }}
+            style={{ left: `${100 - barWidth}%`, width: `${sharedWidth}%` }}
           />
         </div>
         <div className="mt-3 grid grid-cols-3 text-sm font-medium sm:text-base">

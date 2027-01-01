@@ -5,6 +5,7 @@ import { searchFunds, type FundEntry } from "@/lib/fund-search";
 import { tickerProblem } from "@/lib/ticker";
 
 interface FundFieldProps {
+  name: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -36,6 +37,7 @@ function loadFunds(): Promise<FundEntry[]> {
 const isName = (text: string) => /\s/.test(text.trim()) || /^[a-z]{6,}$/i.test(text.trim());
 
 export default function FundField({
+  name,
   label,
   value,
   onChange,
@@ -121,6 +123,7 @@ export default function FundField({
         <input
           ref={inputRef}
           id={id}
+          name={name}
           type="text"
           role="combobox"
           aria-autocomplete="list"
@@ -161,7 +164,7 @@ export default function FundField({
         hidden={!isOpen}
         // Keeps focus in the field while the list is clicked or scrolled.
         onMouseDown={(event) => event.preventDefault()}
-        className={`absolute inset-x-0 top-[5.25rem] z-30 mt-1 max-h-[min(25rem,50svh)] overflow-y-auto overscroll-contain rounded-3xl bg-surface p-2 text-ink shadow-list md:top-full md:mt-3 md:max-w-[36rem] ${listClassName}`}
+        className={`absolute inset-x-0 top-full z-30 mt-2 max-h-[min(25rem,50svh)] overflow-y-auto overscroll-contain rounded-3xl bg-surface p-2 text-ink shadow-list md:mt-3 md:max-w-[36rem] ${listClassName}`}
       >
         {matches.map((fund, index) => (
           <li

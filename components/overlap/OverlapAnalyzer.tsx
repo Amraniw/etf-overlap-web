@@ -52,6 +52,8 @@ export default function OverlapAnalyzer({
   );
   const [loadingPair, setLoadingPair] = useState<[string, string] | null>(null);
   const [isSlow, setIsSlow] = useState(false);
+  // The comparison the visitor just ran, as opposed to a link they opened.
+  const [asked, setAsked] = useState<string | null>(null);
   const revealRef = useRef(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -104,6 +106,7 @@ export default function OverlapAnalyzer({
       }
 
       const path = pairPath(tickerA, tickerB);
+      setAsked(path);
       setResults((known) => ({ ...known, [path]: data as OverlapResult }));
       if (path !== window.location.pathname) window.history.pushState(null, "", path);
     } catch (error) {
@@ -176,7 +179,11 @@ export default function OverlapAnalyzer({
       </div>
 
       <p role="status" className="sr-only">
-        {loadingPair ? `Comparing ${loadingPair[0]} and ${loadingPair[1]}` : ""}
+        {loadingPair
+          ? `Comparing ${loadingPair[0]} and ${loadingPair[1]}`
+          : result && asked === pathname
+            ? `${result.tickerA} and ${result.tickerB} overlap by ${result.weightedOverlap.toFixed(1)}%`
+            : ""}
       </p>
       <div className="relative z-10 mx-auto -mt-28 w-full max-w-[84rem] px-3 sm:px-10">
         <div
@@ -197,6 +204,7 @@ export default function OverlapAnalyzer({
                 weightedOverlap={result.weightedOverlap}
                 sharedCount={result.sharedHoldings.length}
                 takeaway={result.takeaway}
+                countUp={asked === pathname}
                 action={<CopyLink key={pathname} />}
                 headingRef={headingRef}
               />

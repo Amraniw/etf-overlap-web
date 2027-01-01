@@ -1,7 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { UNCLASSIFIED } from "@/lib/analysis";
 import type { SectorComparisonRow } from "@/lib/types";
 
@@ -20,7 +19,6 @@ const ORDERS: Array<{ value: Order; label: string }> = [
 
 // Below this both funds would read 0.0%.
 const SMALLEST_SHOWN = 0.05;
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 const percent = (value: number) => `${value.toFixed(1)}%`;
 
@@ -36,10 +34,34 @@ function sortRows(rows: SectorComparisonRow[], order: Order) {
 }
 
 export default function IndustryChart({ tickerA, tickerB, sectors }: IndustryChartProps) {
-  const reduceMotion = useReducedMotion();
   const [order, setOrder] = useState<Order>("size");
   const [chosen, setChosen] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const topsRef = useRef<Map<Element, number> | null>(null);
+
+  function reorder(next: Order) {
+    topsRef.current = new Map(
+      [...(listRef.current?.children ?? [])].map((row) => [row, row.getBoundingClientRect().top])
+    );
+    setOrder(next);
+  }
+
+  // Slide each row from where it was to its new place.
+  useLayoutEffect(() => {
+    const tops = topsRef.current;
+    topsRef.current = null;
+    if (!tops || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const [row, top] of tops) {
+      const moved = top - row.getBoundingClientRect().top;
+      if (moved) {
+        row.animate([{ transform: `translateY(${moved}px)` }, { transform: "none" }], {
+          duration: 500,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        });
+      }
+    }
+  }, [order]);
 
   const rows = sortRows(
     sectors.filter((row) => Math.max(row.weightA, row.weightB) >= SMALLEST_SHOWN),
@@ -74,7 +96,7 @@ export default function IndustryChart({ tickerA, tickerB, sectors }: IndustryCha
               key={value}
               type="button"
               aria-pressed={order === value}
-              onClick={() => setOrder(value)}
+              onClick={() => reorder(value)}
               className="cursor-pointer rounded-full px-4 py-2 text-sm font-medium text-muted transition-colors duration-200 hover:text-ink aria-pressed:bg-ink aria-pressed:text-white"
             >
               {label}
@@ -100,16 +122,12 @@ export default function IndustryChart({ tickerA, tickerB, sectors }: IndustryCha
             ))}
           </div>
 
-          <ul onPointerLeave={() => setHovered(null)}>
+          <ul ref={listRef} onPointerLeave={() => setHovered(null)}>
             {rows.map((row) => {
               const isSelected = row.sector === selected.sector;
               const isActive = row.sector === active.sector;
               return (
-                <motion.li
-                  key={row.sector}
-                  layout={reduceMotion ? false : "position"}
-                  transition={{ duration: 0.5, ease: EASE }}
-                >
+                <li key={row.sector}>
                   <button
                     type="button"
                     aria-pressed={isSelected}
@@ -157,7 +175,7 @@ export default function IndustryChart({ tickerA, tickerB, sectors }: IndustryCha
                       <IndustryDetails row={row} tickerA={tickerA} tickerB={tickerB} />
                     </div>
                   )}
-                </motion.li>
+                </li>
               );
             })}
           </ul>
