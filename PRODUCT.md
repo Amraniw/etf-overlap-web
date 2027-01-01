@@ -12,7 +12,7 @@ Everyday investors who manage their own money. They hold two ETFs, or are about 
 
 ## Product Purpose
 
-ETF Overlap Analyzer compares two ETFs and shows how much of them is the same: a weighted overlap score, the top shared holdings, how their sectors differ, and a short plain-English read on what that means.
+ETF Overlap Analyzer compares two ETFs and shows how much of them is the same: a weighted overlap score, the holdings they share, what only one of them holds, how their industries differ, and a short plain-English read on what that means.
 
 Success means real investors use it regularly: they come back to it and share it.
 
@@ -22,7 +22,7 @@ The score is weighted, not a count of names in common. For every stock both fund
 
 ## Operating Context
 
-- A visitor types two tickers, or picks an example pair, and compares them. Results appear on the same page.
+- A visitor picks two funds by ticker or name, or an example pair, and compares them. Results appear on the same page, and each has its own link.
 - The live site is https://etf-overlap-web.vercel.app, hosted on Vercel.
 - The analysis began as a Python command-line tool and was then built into this Next.js app.
 
@@ -30,10 +30,10 @@ The score is weighted, not a count of names in common. For every stock both fund
 
 Confirmed functionality:
 
-- Compares exactly two different tickers, each 1 to 6 letters.
-- Overlap levels: low is under 25%, moderate is 25% up to 50%, high is 50% and over. High overlap also shows a diversification warning.
-- Shows the ten largest shared holdings, and industry groups based on SEC industry codes.
-- Results are not saved and do not have their own link.
+- Compares exactly two different US-listed ETFs.
+- Overlap levels: low is under 25%, moderate is 25% up to 50%, high is 50% and over. Two or three sentences explain the result without advice.
+- Shows ten shared holdings at first and all of them on request, the largest holdings only one fund has, and industry groups based on SEC industry codes.
+- Every comparison has its own link, title and share image, such as `/compare/voo-vti`. Nothing about visitors is saved.
 
 Binding constraints:
 
